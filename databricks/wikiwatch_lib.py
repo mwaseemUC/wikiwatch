@@ -366,7 +366,7 @@ def add_baseline_and_score(pw: DataFrame) -> DataFrame:
         F.when(~is_war & (F.col("reverts") >= 1), F.format_string("%d revert(s)", "reverts")),
         F.when(F.col("anon_edits") >= 1, F.format_string("%d temporary-account edit(s)", "anon_edits")),
         F.when(F.col("net_bytes_removed") >= 1000, F.format_string("%d bytes removed", "net_bytes_removed")),
-        F.when((F.col("burst_ratio") >= 5) & (F.col("edits") >= 3) & (F.col("baseline_edits_per_hour") > 0),
+        F.when((F.col("burst_ratio") >= 5) & (F.col("edits") >= 3) & (F.col("baseline_edits_per_hour") >= BASELINE_FLOOR),
                F.format_string("%.0fx its usual hourly activity", "burst_ratio")),
     ))
     return (pw.withColumn("attack_score", F.round(score, 2))

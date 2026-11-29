@@ -20,9 +20,9 @@ Deliverable: a live, ranked board of **pages under attack right now** (revert bu
 
 | Step | Tool | Job |
 |---|---|---|
-| Ingest | `collector.py --stream recentchange` and `--stream page_change` | Two SSE feeds -> rotated gzip JSONL. Runs as task 1 (`databricks/01_collect.py`) of the scheduled Databricks job, every 3 h, resuming from state in the volume (Free Edition reached stream.wikimedia.org: tested Nov 28). `.github/workflows/pipeline.yml` is a manual fallback only |
+| Ingest | `collector.py --stream recentchange` and `--stream page_change` | Two SSE feeds -> rotated gzip JSONL. Runs as task 1 (`databricks/01_collect.py`) of the scheduled Databricks job, every 12 h (00:15 and 12:15 UTC), resuming from state in the volume (Free Edition reached stream.wikimedia.org: tested Nov 28). `.github/workflows/pipeline.yml` is a manual fallback only |
 | Land | Databricks Free Edition volume `workspace.wikiwatch.landing` | `recentchange/`, `page_change/`, collector state in `_state/<stream>/` |
-| Transform | Auto Loader + Structured Streaming (`availableNow`, serverless) | `02_bronze.py` -> `03_silver.py` -> `04_gold.py` -> `05_export.py` in the same job (`databricks/job.json`, schedule every 3 h UTC). Logic lives once in `databricks/wikiwatch_lib.py`. Code is uploaded with `databricks/deploy.ps1` |
+| Transform | Auto Loader + Structured Streaming (`availableNow`, serverless) | `02_bronze.py` -> `03_silver.py` -> `04_gold.py` -> `05_export.py` in the same job (`databricks/job.json`, schedule every 12 h UTC). Logic lives once in `databricks/wikiwatch_lib.py`. Code is uploaded with `databricks/deploy.ps1` |
 | Store (history) | Delta | Full history, baselines, queries |
 | Store (hot) | MongoDB Atlas M0 | `flagged_pages`, last 7 days, TTL 8 days; loaded by task `06_load_atlas.py` (runs `atlas/load_atlas.py`, URI from Databricks secret `wikiwatch/atlas_uri`) |
 | Search | Atlas Search | `flagged_search` index (`atlas/search_index.json`) on `title`, `edits.comment` |

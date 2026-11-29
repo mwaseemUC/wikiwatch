@@ -136,12 +136,12 @@ Files and state go to `C:\wikiwatch-data\page_change\` (same layout as recentcha
 
 ## Cloud setup (one time)
 
-After this, everything runs in the cloud on one **scheduled Databricks job** every 3 hours. Its first task runs the
+After this, everything runs in the cloud on one **scheduled Databricks job** every 12 hours (00:15 and 12:15 UTC; chosen to stay well inside the Free Edition daily compute quota). Its first task runs the
 collector inside Databricks (Free Edition reached `stream.wikimedia.org` in a test on Nov 28: HTTP 200 with events),
 then Spark builds bronze, silver and gold, and the flagged slice is loaded into Atlas. The dashboard on Vercel reads Atlas.
 
 ```
-Databricks job "wikiwatch-pipeline" (every 3 h, serverless)
+Databricks job "wikiwatch-pipeline" (every 12 h, serverless)
   01_collect     collector.py x2 (recentchange, page_change) -> volume landing/<stream>/   (position in landing/_state/)
   02_bronze      Auto Loader -> bronze_events, bronze_page_change
   03_silver      silver_page_change, silver_edits (tags joined, deduped by MERGE)
@@ -173,6 +173,8 @@ powershell -ExecutionPolicy Bypass -File databricks\deploy.ps1
 3. Hand the collector over to Databricks by copying the saved positions. **After this, never run the collector on the
    laptop again**; the job continues from exactly here.
    ```powershell
+   databricks fs mkdir dbfs:/Volumes/workspace/wikiwatch/landing/_state/recentchange
+   databricks fs mkdir dbfs:/Volumes/workspace/wikiwatch/landing/_state/page_change
    foreach ($f in "_last_event_id.txt","_last_event_dt.txt","_runs.jsonl") {
      databricks fs cp --overwrite "C:\wikiwatch-data\$f" "dbfs:/Volumes/workspace/wikiwatch/landing/_state/recentchange/$f"
      databricks fs cp --overwrite "C:\wikiwatch-data\page_change\$f" "dbfs:/Volumes/workspace/wikiwatch/landing/_state/page_change/$f"
@@ -270,3 +272,4 @@ user) and deploy.
 | Nov 28 | Built the pipeline code (not yet deployed): `collector.py --stream page_change` and `--max-minutes`; `databricks/wikiwatch_lib.py` + notebooks 00 to 04 + `job.json` (Auto Loader, availableNow Structured Streaming, MERGE dedupe, tag-first revert linking, 1 h batch + 5 min streaming windows, attack score, Atlas export); `.github/workflows/pipeline.yml` (cloud collector every 3 h -> volume -> job -> Atlas); `atlas/` loaders + Search index; `queries/` (8 Spark SQL files, 3 MQL, DuckDB, `ask_it_twice.py`); `.claude/skills/label-edits`, `.mcp.json`, `ai/score_labels.py`; `dashboard/` (Vercel); `docs/AGENTS.md`; data model in CLAUDE.md updated. Smoke test of page_change (30 s, scratch folder): 79,237 events, all with `page_id`, 1,350 with `revision.revert`. `tests/local_spark_check.py` ran the whole Spark chain and every Spark SQL file on one recentchange file + that sample without errors | Sample numbers are smoke-test only, not results. Board restricted to Wikipedia language editions (`is_wikipedia`): Wikifunctions / Wikidata / testwiki dominated the raw ranking. `06_board_value.sql` counts only edits still live at window end |
 | Nov 28 | Databricks Free Edition workspace created. Test cell in Databricks: `requests.get` to stream.wikimedia.org returned HTTP 200 with recentchange events, so collection moved INTO the scheduled Databricks job: new task `01_collect.py` (runs `collector.py` for both streams on local disk, lands finished files and the saved position in the volume) and `06_load_atlas.py`; notebooks renumbered 00 to 06; `job.json` now has a 3-hourly schedule (created paused); `databricks/deploy.ps1` uploads the code; GitHub workflow is now a manual fallback | Atlas reachability from Databricks not yet tested (06_load_atlas reports it either way) |
 | Nov 28 | Deployed code to the Databricks workspace (`databricks/deploy.ps1`); `00_setup` created schema and volumes; recentchange history upload started. Validation (scratch script, not a slide number): on 2026-11-22 14:00 to 17:00 UTC, 262,512 of 262,514 recentchange edits matched a page_change event on (wiki, rev_id); of 2,549 tag reverts the comment regex caught 743; manual reverts 36 of 1,284 caught; 86 regex hits were not tag reverts (`undo` matches inside "Fundort", "Segundo") | Final numbers to come from `queries/04_regex_vs_tags.sql` on the full data |
+| Nov 29 | page_change backfill done (`RUN END reason=caught_up`): 12,383,160 events, 62 files, 2026-11-22T04:57Z to 2026-11-29T03:19Z, 0 malformed. Uploaded to the volume; collector positions for both streams copied to `landing/_state/` (laptop collector retired). First full cloud build, run by hand: `bronze_events` 64,386,426 rows / 324 files and `bronze_page_change` 12,383,160 / 62 (both equal the collector totals); `silver_edits` 64,386,425 distinct events (1 duplicate removed), 11,541,002 with a page_change match, 229,423 reverts; `silver_revert_links` by source: tag manual 101,624 (60,325 self), rev_old 71,925, tag undo 50,840, tag rollback 31,413 (649 self), comment 22,536; `gold_page_window` 29,579,596 page-hours, 103,326 flagged, 2,186 edit wars; busiest wiki-hour enwiki 2026-11-17 00:00 UTC with 50,872 edits (46,045 bot). `05_export`: 61,479 truth rows for flagged-window edits. `06_load_atlas` ran from Databricks: 16,393 flagged page-windows in Atlas; live board on Vercel shows them (top: enwiki "Hua Mei (giant panda)", 24 reverts by 8 users). `edits_day` loaded for enwiki 2026-11-25: 445,117 events. Job `wikiwatch-pipeline` created, schedule every 12 h | Fixed in 05_export: embedded edit array clashed with the `edits` count column. Burst reason now shown only when the real baseline is at least the 1/24 floor (the floor alone produced "168x"). Schedule set to 12 h to stay inside the Free Edition quota |

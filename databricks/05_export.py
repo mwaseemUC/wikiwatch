@@ -49,7 +49,7 @@ emb = (e.withColumn("_r", F.row_number().over(Window.partitionBy("wiki", "title"
                                               .orderBy(F.desc("event_ts"))))
        .where(F.col("_r") <= MAX_EDITS)
        .groupBy("wiki", "title", "window_start")
-       .agg(F.sort_array(F.collect_list(edit_struct), asc=False).alias("edits")))
+       .agg(F.sort_array(F.collect_list(edit_struct), asc=False).alias("edit_list")))
 
 docs = (flag.join(emb, ["wiki", "title", "window_start"], "left")
         .select(
@@ -59,7 +59,7 @@ docs = (flag.join(emb, ["wiki", "title", "window_start"], "left")
             F.date_format("window_end", "yyyy-MM-dd'T'HH:mm:ss'Z'").alias("window_end"),
             F.struct("edits", "reverts", "self_reverts", "distinct_users", "reverting_users", "anon_edits",
                      "bot_edits", "net_bytes_removed", "baseline_edits_per_hour", "burst_ratio").alias("signals"),
-            "attack_score", "rank_in_hour", "is_edit_war", "reasons", "edits",
+            "attack_score", "rank_in_hour", "is_edit_war", "reasons", F.col("edit_list").alias("edits"),
             F.concat(F.lit("https://"), F.col("server_name"), F.lit("/wiki/"),
                      F.regexp_replace("title", " ", "_")).alias("page_url")))
 
