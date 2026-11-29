@@ -1,0 +1,6 @@
+editor,human_edits,reverted,reverted_pct,median_time_to_revert_s
+1 temporary account,185908,39241,21.108,963
+"2 registered, < 10 edits",70365,11448,16.269,1230
+"3 registered, 10-99 edits",104945,6858,6.535,6263
+"4 registered, 100-999 edits",168605,3647,2.163,9730
+"5 registered, 1000+ edits",1593259,10330,0.648,7185

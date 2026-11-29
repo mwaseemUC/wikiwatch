@@ -1,0 +1,3 @@
+list,hours,windows_shown,precision_at_20,live_bad_edits_shown,recall_pct,median_lead_s
+board top 20,509,10180,0.097,2018,2.36,5645
+random 20,509,10180,0.006,66,0.08,29988
