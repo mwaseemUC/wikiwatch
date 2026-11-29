@@ -1,0 +1,9 @@
+{
+  "name": "wikiwatch-dashboard",
+  "private": true,
+  "version": "1.0.0",
+  "description": "WikiWatch pages-under-attack board (static page + one serverless function reading MongoDB Atlas)",
+  "dependencies": {
+    "mongodb": "6.10.0"
+  }
+}

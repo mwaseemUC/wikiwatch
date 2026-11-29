@@ -1,0 +1,37 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# collected data must never live in this folder (see CLAUDE.md), belt and braces
+*.jsonl.gz
+*.part
+*.parquet
+*.duckdb
+*.duckdb.wal
+_inprogress/
+raw/
+staging/
+
+# pipeline scratch (cloud runner and local downloads)
+_data/
+_exports/
+exports/
+
+# local Claude Code settings
+.claude/settings.local.json
+
+# dashboard
+dashboard/node_modules/
+.vercel/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

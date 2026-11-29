@@ -1,0 +1,78 @@
+# FALLBACK ONLY (manual). The production schedule is the Databricks job (databricks/job.json), whose first task
+# collects inside Databricks: Free Edition reached stream.wikimedia.org in a test on Nov 28.
+# Use this workflow only if Databricks loses outbound access: it collects on a GitHub runner and lands files in the
+# volume. Do NOT run it while the Databricks job's schedule is active, or the two will fight over the saved position.
+#
+# Secrets: DATABRICKS_HOST, DATABRICKS_TOKEN.
+name: fallback-collector
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: wikiwatch-collector
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      WIKIWATCH_DIR: ${{ github.workspace }}/_data
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      LANDING: dbfs:/Volumes/workspace/wikiwatch/landing
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install "requests>=2.31"
+
+      - uses: databricks/setup-cli@main
+
+      - name: Pull collector state from the volume
+        run: |
+          for s in recentchange page_change; do
+            d="$WIKIWATCH_DIR"; [ "$s" = page_change ] && d="$WIKIWATCH_DIR/page_change"
+            mkdir -p "$d"
+            for f in _last_event_id.txt _last_event_dt.txt _runs.jsonl; do
+              databricks fs cp "$LANDING/_state/$s/$f" "$d/$f" >/dev/null 2>&1 && echo "pulled $s/$f" || echo "no $s/$f yet"
+            done
+            [ -s "$d/_last_event_id.txt" ] || { echo "::error::No saved position for $s"; exit 1; }
+          done
+
+      - name: Collect both streams
+        run: |
+          python collector.py --stream recentchange --resume --max-minutes 100 > rc.out 2>&1 & p1=$!
+          python collector.py --stream page_change --resume --max-minutes 100 > pc.out 2>&1 & p2=$!
+          wait $p1; e1=$?; wait $p2; e2=$?
+          tail -n 5 rc.out; tail -n 5 pc.out
+          [ $e1 -eq 0 ] && [ $e2 -eq 0 ]
+
+      - name: Upload new raw files
+        if: always()
+        run: |
+          [ -d "$WIKIWATCH_DIR/raw" ] && databricks fs cp -r "$WIKIWATCH_DIR/raw" "$LANDING/recentchange" || true
+          [ -d "$WIKIWATCH_DIR/page_change/raw" ] && databricks fs cp -r "$WIKIWATCH_DIR/page_change/raw" "$LANDING/page_change" || true
+
+      - name: Push collector state (after the files)
+        if: success()
+        run: |
+          for s in recentchange page_change; do
+            d="$WIKIWATCH_DIR"; [ "$s" = page_change ] && d="$WIKIWATCH_DIR/page_change"
+            for f in _last_event_id.txt _last_event_dt.txt _runs.jsonl; do
+              [ -f "$d/$f" ] && databricks fs cp --overwrite "$d/$f" "$LANDING/_state/$s/$f"
+            done
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: collector-logs-${{ github.run_id }}
+          path: |
+            rc.out
+            pc.out
+          retention-days: 14

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WikiWatch Board</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e3e2dd;
+    --hot: #b42318; --warm: #c4561a; --mild: #8a6d00; --chip: #f0efea; --link: #1f5fbf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151514; --panel: #1e1e1c; --ink: #ecebe6; --muted: #a09f98; --line: #34342f;
+            --hot: #ff6b5e; --warm: #f29a5b; --mild: #e0c25a; --chip: #2a2a27; --link: #7fb0ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; max-width: 1100px; margin: 8px auto; padding: 0 16px; }
+  select, input, button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px;
+                          background: var(--panel); color: var(--ink); }
+  input { flex: 1; min-width: 160px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; }
+  .row { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; padding: 10px 12px; }
+  .top { display: flex; gap: 12px; align-items: baseline; cursor: pointer; }
+  .score { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 48px; text-align: right; }
+  .s-hot { color: var(--hot); } .s-warm { color: var(--warm); } .s-mild { color: var(--mild); }
+  .title { font-weight: 600; overflow-wrap: anywhere; }
+  .wiki { color: var(--muted); font-size: 12px; margin-left: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0 60px; }
+  .chip { background: var(--chip); border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+  .chip.war { color: var(--hot); font-weight: 600; }
+  .edits { display: none; margin: 8px 0 0 60px; font-size: 13px; }
+  .row.open .edits { display: block; }
+  .edit { border-top: 1px solid var(--line); padding: 4px 0; display: grid; grid-template-columns: 70px 1fr 70px; gap: 8px; }
+  .edit .c { color: var(--muted); overflow-wrap: anywhere; }
+  .neg { color: var(--hot); } .pos { color: var(--muted); }
+  a { color: var(--link); }
+  .empty, .err { color: var(--muted); padding: 24px 0; }
+  footer { color: var(--muted); font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 0 16px 24px; }
+  @media (max-width: 600px) { .chips, .edits { margin-left: 0; } .edit { grid-template-columns: 56px 1fr 56px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>WikiWatch: pages under attack</h1>
+  <div class="sub" id="asof">Loading...</div>
+</header>
+<div class="controls">
+  <select id="hours" aria-label="Period">
+    <option value="1">last hour</option><option value="6" selected>last 6 hours</option>
+    <option value="24">last 24 hours</option><option value="72">last 3 days</option>
+  </select>
+  <select id="wiki" aria-label="Wiki"><option value="">all Wikipedias</option></select>
+  <input id="q" type="search" placeholder="Search edit comments and titles (Atlas Search)">
+  <button id="go">Refresh</button>
+</div>
+<main id="board"></main>
+<footer>
+  Score = 3 x reverts + temporary-account edits + 2 x extra reverting users + 2 x log10(bytes removed) + burst vs the page's
+  7-day normal (capped at 10). Data: Wikimedia EventStreams (CC BY-SA 4.0), processed in Databricks, served from MongoDB Atlas.
+  Click a page to see its recent edits and diffs.
+</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function ago(d) {
+  const s = (Date.now() - new Date(d).getTime()) / 1000;
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " d ago";
+}
+function scoreClass(s) { return s >= 25 ? "s-hot" : s >= 12 ? "s-warm" : "s-mild"; }
+
+async function load() {
+  const p = new URLSearchParams({ hours: $("hours").value });
+  if ($("wiki").value) p.set("wiki", $("wiki").value);
+  if ($("q").value.trim()) p.set("q", $("q").value.trim());
+  const board = $("board");
+  board.replaceChildren(el("div", "empty", "Loading..."));
+  try {
+    const r = await fetch("/api/board?" + p.toString());
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    const sel = $("wiki"), cur = sel.value;
+    if (sel.options.length <= 1 && data.wikis) {
+      for (const w of data.wikis) { const o = el("option", null, w); o.value = w; sel.appendChild(o); }
+      sel.value = cur;
+    }
+    $("asof").textContent = data.newest_window
+      ? `Newest window ${new Date(data.newest_window).toISOString().slice(0, 16).replace("T", " ")} UTC` +
+        (data.meta ? ` · loaded ${ago(data.meta.loaded_at)} · ${data.meta.docs_in_collection} flagged windows in Atlas` : "")
+      : "No data yet";
+    board.replaceChildren();
+    if (!data.rows.length) { board.appendChild(el("div", "empty", "Nothing flagged for this filter.")); return; }
+    for (const row of data.rows) board.appendChild(renderRow(row));
+  } catch (e) {
+    board.replaceChildren(el("div", "err", "Could not load the board: " + e.message));
+  }
+}
+
+function renderRow(row) {
+  const box = el("div", "row");
+  const top = el("div", "top");
+  top.appendChild(el("div", "score " + scoreClass(row.attack_score), row.attack_score.toFixed(1)));
+  const t = el("div");
+  const a = el("a", "title", row.title.replace(/_/g, " "));
+  a.href = row.page_url; a.target = "_blank"; a.rel = "noopener";
+  a.addEventListener("click", (ev) => ev.stopPropagation());
+  t.appendChild(a); t.appendChild(el("span", "wiki", row.wiki));
+  top.appendChild(t);
+  box.appendChild(top);
+  const chips = el("div", "chips");
+  if (row.is_edit_war) chips.appendChild(el("span", "chip war", "edit war"));
+  for (const r of row.reasons || []) if (!r.startsWith("edit war")) chips.appendChild(el("span", "chip", r));
+  chips.appendChild(el("span", "chip", `${row.flagged_windows} flagged hour(s)`));
+  chips.appendChild(el("span", "chip", new Date(row.window_start).toISOString().slice(11, 16) + " UTC"));
+  box.appendChild(chips);
+  const edits = el("div", "edits");
+  for (const e of row.edits || []) {
+    const line = el("div", "edit");
+    line.appendChild(el("div", null, new Date(e.ts).toISOString().slice(11, 16)));
+    const mid = el("div");
+    const who = el("span", null, (e.is_anon ? "temp " : "") + (e.user || "?") + (e.is_revert ? " (revert)" : "") + ": ");
+    mid.appendChild(who);
+    mid.appendChild(el("span", "c", e.comment || "(no comment)"));
+    if (e.rev_new && e.rev_old) {
+      const d = el("a", null, " diff");
+      d.href = `https://${row.server_name}/w/index.php?diff=${e.rev_new}&oldid=${e.rev_old}`;
+      d.target = "_blank"; d.rel = "noopener";
+      mid.appendChild(d);
+    }
+    line.appendChild(mid);
+    const b = e.byte_delta || 0;
+    line.appendChild(el("div", b < 0 ? "neg" : "pos", (b > 0 ? "+" : "") + b));
+    edits.appendChild(line);
+  }
+  box.appendChild(edits);
+  top.addEventListener("click", () => box.classList.toggle("open"));
+  return box;
+}
+
+$("go").addEventListener("click", load);
+$("hours").addEventListener("change", load);
+$("wiki").addEventListener("change", load);
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") load(); });
+load();
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>

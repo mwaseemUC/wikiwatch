@@ -1,0 +1,22 @@
+{
+  "name": "flagged_search",
+  "definition": {
+    "mappings": {
+      "dynamic": false,
+      "fields": {
+        "title": [{"type": "string", "analyzer": "lucene.standard"}, {"type": "autocomplete"}],
+        "wiki": {"type": "token"},
+        "reasons": {"type": "string"},
+        "attack_score": {"type": "number"},
+        "window_start": {"type": "date"},
+        "edits": {
+          "type": "document",
+          "fields": {
+            "comment": {"type": "string", "analyzer": "lucene.standard"},
+            "user": {"type": "token"}
+          }
+        }
+      }
+    }
+  }
+}

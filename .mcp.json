@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "mongodb": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "mongodb-mcp-server@1", "--readOnly"],
+      "env": {
+        "MDB_MCP_CONNECTION_STRING": "${WIKIWATCH_MCP_URI}",
+        "MDB_MCP_READ_ONLY": "true",
+        "MDB_MCP_TELEMETRY": "disabled"
+      }
+    }
+  }
+}

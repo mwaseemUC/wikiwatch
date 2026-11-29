@@ -1,0 +1,7 @@
+requests>=2.31
+truststore>=0.9
+duckdb>=1.0
+pandas>=2.0
+matplotlib>=3.8
+pyarrow>=14.0
+pymongo>=4.7
