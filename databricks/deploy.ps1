@@ -15,6 +15,11 @@ databricks workspace import "$ws/collector.py" --file collector.py --format AUTO
 databricks workspace mkdirs "$ws/atlas"
 databricks workspace import "$ws/atlas/load_atlas.py" --file atlas/load_atlas.py --format AUTO --overwrite
 databricks workspace import "$ws/atlas/search_index.json" --file atlas/search_index.json --format AUTO --overwrite
+# Spark SQL query files for 07_queries (as plain workspace files)
+databricks workspace mkdirs "$ws/queries"
+Get-ChildItem queries -Filter *.sql | ForEach-Object {
+  databricks workspace import "$ws/queries/$($_.Name)" --file $_.FullName --format AUTO --overwrite
+}
 
 Write-Host "Workspace now holds:"
 databricks workspace list $ws
