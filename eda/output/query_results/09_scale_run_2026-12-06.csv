@@ -1,0 +1,12 @@
+t,n,a,b
+bronze_events,85863830,2026-11-08T02:27:53.008Z,2026-12-06T12:15:49.114Z
+bronze_page_change,24081217,2026-11-22T03:49:38.022Z,2026-12-06T12:15:21.094Z
+silver_edits (rows | distinct ids | reverts),85863829,85863829,364213
+gold_page_window (rows | flagged | edit wars),39244810,156149,3456
+silver_revert_links (rows | self-reverts),468684,145901,
+revert links tag/manual,201782,118404 self,
+revert links tag/undo,106783,15228 self,
+revert links rev_old/comment_regex,71935,7240 self,
+revert links tag/rollback,65648,1222 self,
+revert links comment/comment_regex,22536,3807 self,
+busiest wiki-hour enwiktionary 2026-12-02 22:00,56598,56399 bot,

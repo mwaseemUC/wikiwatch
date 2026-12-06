@@ -1,4 +1,4 @@
 revert_method,tag_reverts,regex_caught_pct
-manual,73949,4.1
-undo,41376,60.3
-rollback,24811,57.8
+manual,136181,3.3
+undo,83076,59.3
+rollback,50485,59.5

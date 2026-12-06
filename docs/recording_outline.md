@@ -1,7 +1,8 @@
 # WikiWatch: final recording outline (about 10 minutes, story order)
 
-Rules for this script: every number below comes from a pipeline output (source named in brackets).
-Slots marked `[TBD: file]` are filled only from that query's output, never estimated.
+Every number below comes from a pipeline output; the source is in brackets. Query CSVs are in
+`eda/output/query_results/` (run of 2026-12-06, data through 2026-12-06 12:15 UTC).
+Slots marked `[TBD: file]` get filled only from that file's output, never estimated.
 
 ## 1. The problem (1:00)
 
@@ -15,13 +16,14 @@ Slots marked `[TBD: file]` are filled only from that query's output, never estim
 - Wikimedia EventStreams, two public SSE feeds, no key, CC BY-SA 4.0:
   - `recentchange`: every edit on every wiki.
   - `mediawiki.page_change.v1`: the same edits with MediaWiki's own revert tags (undo, rollback, manual).
-- Collected 21 days of recentchange: 64,386,426 events, 2026-11-08 to 2026-11-29 [bronze_events].
-- page_change for its full 7-day window: 12,383,160 events [bronze_page_change].
-- Both counts equal the collector's own totals exactly: no lost or doubled rows across 4 resumed runs.
+- recentchange: 85,863,830 events, 2026-11-08 to 2026-12-06 [09_scale].
+- page_change: 24,081,217 events, 2026-11-22 to 2026-12-06 [09_scale].
+- Checked on the first full build: bronze row counts equal the collector's own totals exactly (no lost or doubled rows).
 
 ## 3. The cloud system (2:00), show the architecture slide
 
-Course platforms used: Databricks (Spark), MongoDB Atlas (+ Atlas Search), Vercel, GitHub, Claude Code + MCP.
+Platforms: Databricks (Spark, Delta, Auto Loader, Structured Streaming), MongoDB Atlas (+ Atlas Search),
+Vercel, GitHub, Claude Code + MongoDB MCP server.
 
 1. Collect: `collector.py` runs as task 1 of a scheduled Databricks job (every 12 h), resuming from a saved position in a Unity Catalog volume.
 2. Bronze: Auto Loader + Structured Streaming (`availableNow`) into Delta.
@@ -30,7 +32,7 @@ Course platforms used: Databricks (Spark), MongoDB Atlas (+ Atlas Search), Verce
 5. Export + load: top flagged Wikipedia page-windows to Atlas (TTL 8 days, Search index).
 6. Serve: Vercel board reads Atlas with a read-only user.
 
-Demo: Databricks job run graph (all tasks green), then the live board.
+Demo: Databricks job run history (runs every 12 h since Nov 29), then the live board.
 
 ## 4. Data model (1:00)
 
@@ -40,50 +42,47 @@ Demo: Databricks job run graph (all tasks green), then the live board.
 
 ## 5. Why tags, not comment regexes (1:30)
 
-- Revert links by source [silver_revert_links]:
-  - tag manual 101,624, tag undo 50,840, tag rollback 31,413
-  - regex on `rev_old` 71,925, regex on comment 22,536
-- Manual reverts carry no standard comment, so a regex cannot see them. About 59% of manual-revert links are self-reverts (60,325 of 101,624): people fixing their own edits. These are excluded from the score.
-- Rollback, the patroller tool, is almost never a self-revert: 649 of 31,413.
-- Regex vs tags on the same edits (edits that have a page_change row) [04_regex_vs_tags #1]:
-  - 140,136 edits are tag reverts; the comment regex catches 42,311 of them (30.2%).
-  - When the regex fires, it is right 92.3% of the time (42,311 of 45,855), so the regex is precise but blind.
-- By method [04 #3]: regex catches 60.3% of undos, 57.8% of rollbacks, but only 4.1% of manual reverts (73,949).
-- By language [04 #2]: enwiki 63.6% recall; frwiki 1.1%, ruwiki 0.6%, arwiki 0.6%, hewiki 0.3%;
-  cywiki has 15,708 tag reverts and the regex finds 2. An English regex misses almost every non-English revert.
+- Revert links by source [09_scale]: tag manual 201,782; tag undo 106,783; tag rollback 65,648;
+  regex on `rev_old` 71,935; regex on comment 22,536.
+- 58.7% of manual-revert links are self-reverts (118,404 of 201,782): people fixing their own edits.
+  They are excluded from the score. Rollback, the patroller tool, is 1.9% self (1,222 of 65,648).
+- Regex vs tags on the same edits [04_regex_vs_tags #1]: 269,742 tag reverts; the regex catches 83,758 (31.1%).
+  When the regex fires it is right 92.0% of the time (83,758 of 91,000): precise but blind.
+- By method [04 #3]: regex catches 59.3% of undos, 59.5% of rollbacks, 3.3% of manual reverts.
+- By language [04 #2]: enwiki 65.2%; frwiki 1.4%, ruwiki 0.4%, arwiki 0.3%, plwiki 0.6%, fawiki 0.3%;
+  cywiki has 18,845 tag reverts and the regex finds 2. An English regex misses almost every non-English revert.
 
 ## 6. Findings (2:00)
 
-- Scale: 29,579,596 page-hours scored; 103,326 flagged; 2,186 edit wars [gold_page_window].
-- Busiest wiki-hour: enwiki, 2026-11-17 00:00 UTC, 50,872 edits, 46,045 by bots [gold_wiki_hour]. A bot run, not an attack: why bots stay out of the score.
-- Top of the live board (load of 2026-11-29): enwiki "Hua Mei (giant panda)", 24 reverts by 8 users plus 13 temporary-account edits in one hour.
-- Pages under attack, latest 24 h [01_pages_under_attack]: Hua Mei (giant panda) 32 edits, 24 reverts by 8 users;
-  Lauren Kathage 14 reverts by 4 users at 190x its usual activity; Charlie Kirk 8 reverts by 5 users;
-  enwiki "Input method" 32 temporary-account edits in one hour.
-- Edit wars [02 #1, #2]: enwiki has 1,491 edit-war hours on 1,286 pages; edit wars are 1.71% of enwiki page-hours
-  that have any revert. Repeat targets: "Spinning top" had an edit war in 11 hours over 6 days (117 reverts);
-  "Garbage" had 13 different users reverting within one hour. Several repeat targets are Wikipedia's own
-  vandalism-reporting pages (Administrator intervention against vandalism: 187 reverts on 5 days).
-- Time to revert [03]: across 176,808 reverted edits (by someone else), median 3,033 s (about 50 min);
-  18.7% are reverted within 1 minute, but 48.4% stay live more than an hour.
-  Temporary-account edits are reverted fastest (median 881 s) vs registered editors (10,579 s).
-  Rollback median 1,099 s; manual reverts median 55,680 s (about 15.5 h).
-- Editor risk [05], human edits: temporary accounts 21.1% reverted (39,241 of 185,908);
-  registered with < 10 edits 16.3%; 10-99 edits 6.5%; 100-999 edits 2.2%; 1000+ edits 0.65%.
-  A temporary-account edit is about 33x as likely to be reverted as one from a 1000+ edit editor.
-- Does the board help? [06_board_value], 509 hours, top 20 per hour vs 20 random edited Wikipedia pages from the same hour:
-  - shown pages holding a bad edit that was still live at the end of the hour (reverted later by someone else):
-    9.7% (board) vs 0.6% (random), about 16x;
-  - bad edits still live when shown: 2,018 vs 66;
-  - median lead before the revert: 5,645 s (about 94 min) vs 29,988 s.
-  - Recall is low (2.36%): 20 pages an hour covers a small share of all reverted edits. Honest limit.
-- Streaming 5-minute view [08]: eswiki "Star Channel (Latinoamérica)" 44 edits, 22 reverts in 5 minutes
-  (2026-11-09 17:15), caught by the streaming table at 5-minute grain.
+- Scale [09_scale]: 39,244,810 page-hours scored; 156,149 flagged; 3,456 edit wars.
+- Busiest wiki-hour [09_scale]: enwiktionary, 2026-12-02 22:00 UTC, 56,598 edits, 56,399 by bots.
+  A bot run, not an attack: why bots stay out of the score.
+- Pages under attack, latest 24 h [01]: enwiki "Bigg Boss (Hindi TV series) season 20" 80 edits, 61 temporary-account,
+  49x its usual activity; "User talk:JBW/Open" 15 reverts by 9 users; kuwiki "Albert Einstein" 20 reverts by 2 users;
+  enwiki "James Woods" 13 reverts by 6 users.
+- Edit wars [02]: enwiki has 2,220 edit-war hours on 1,883 pages (1.86% of enwiki page-hours with any revert).
+  Repeat targets include Wikipedia's own reporting pages ("Edit filter/False positives/Reports" on 7 days, 266 reverts;
+  "Administrator intervention against vandalism" 364 reverts on 6 days) and "Spinning top" (6 days, 118 reverts).
+- Time to revert [03]: 284,925 edits reverted by someone else; median 4,101 s (about 68 min);
+  16.9% reverted within 1 minute, 51.2% stay live more than an hour.
+  Temporary-account edits: median 1,174 s (about 20 min); registered: 13,283 s (about 3.7 h).
+  Rollback median 796 s; manual reverts 46,651 s (about 13 h).
+- Editor risk, human edits [05]: temporary accounts 21.6% reverted (83,418 of 385,361); registered < 10 edits 16.4%;
+  10-99 edits 6.8%; 100-999 edits 2.5%; 1000+ edits 0.76%. About 28.5x between the two ends.
+- Does the board help? [06], 683 hours, board top 20 per hour vs 20 random edited Wikipedia pages from the same hour:
+  - shown pages holding a bad edit still live at the end of the hour (reverted later by someone else):
+    11.8% vs 0.9%, about 13x;
+  - bad edits still live when shown: 3,562 vs 153;
+  - median lead before the revert: 6,318 s (about 105 min) vs 33,698 s.
+  - Recall is low (2.5%): 20 pages an hour covers a small share of all bad edits. Honest limit.
+- Streaming 5-minute view [08]: enwiki "Miss Teen International 2025", 33 edits and 33 reverts in one 5-minute window
+  (2026-12-05 19:55) by one user: a self-revert loop: the 5-minute table counts it, the hourly score does not count self-reverts.
 
 ## 7. Ask it twice (0:45)
 
-- Edits per wiki per hour, computed three ways: Spark SQL, MQL on Atlas (`edits_day`, 445,117 enwiki events on 2026-11-25), DuckDB on raw files.
-- Spark side: 254,579 enwiki edits on 2026-11-25 across 24 hours [07_ask_it_twice_spark].
+- Edits per wiki per hour, three engines: Spark SQL, MQL on Atlas (`edits_day`, 445,117 enwiki events on 2026-11-25),
+  DuckDB on the raw files.
+- Spark side: 254,579 enwiki edits on 2026-11-25 [07_ask_it_twice_spark].
 - MQL and DuckDB sides and the comparison: [TBD: eda/output/ask_it_twice_2026-11-25.md].
 
 ## 8. AI step (0:45)
@@ -93,5 +92,7 @@ Demo: Databricks job run graph (all tasks green), then the live board.
 
 ## 9. Conclusions and limits (0:30)
 
-- What works, what the board misses, what a paid tier would change (schedule every few minutes, longer baselines).
-- Limits: page_change only from 2026-11-22, so tag-based reverts cover the last 7 days; earlier edits use the regex.
+- The board points at live bad edits about 13x better than chance and about 105 minutes before the revert.
+- Tags are essential: an English regex misses about 69% of reverts overall and almost all outside English.
+- Limits: recall is low with 20 pages an hour; page_change (tags) only from 2026-11-22, earlier edits use the regex;
+  Free Edition quota sets the 12 h schedule (same code could run every few minutes on a paid tier).
