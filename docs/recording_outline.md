@@ -88,7 +88,13 @@ Demo: Databricks job run history (runs every 12 h since Nov 29), then the live b
 ## 8. AI step (0:45)
 
 - Claude Code with a read-only MongoDB MCP server labels sampled edits blind (skill in `.claude/skills/label-edits`).
-- Scored against real reverts: [TBD: ai/output/score_*.md].
+- 100 edits sampled from flagged pages (30 wikis), labeled blind from each edit's own diff; 81 have truth in the export
+  (19 not in it) [ai/output/score_labels_2026-12-06.md]. 24 of the 81 (29.6%) were really reverted by someone else.
+- Claude labeled 12 as vandalism: all 12 were really reverted (precision 1.000, 0 false alarms); recall 0.500
+  (0.706 if "unclear" is set aside); accuracy 0.852; ROC AUC of p_vandalism 0.920.
+- Baselines on the same 81 edits: "temporary account" precision 0.357, F1 0.500; "temporary or < 10 edits"
+  precision 0.390, F1 0.554; Claude F1 0.667.
+- Caveat: a revert is a proxy. Some reverted edits are good-faith fixes reverted for policy; n = 81 is small.
 
 ## 9. Conclusions and limits (0:30)
 
