@@ -83,7 +83,7 @@ Demo: Databricks job run history (runs every 12 h since Nov 29), then the live b
 - Edits per wiki per hour, three engines: Spark SQL, MQL on Atlas (`edits_day`, 445,117 enwiki events on 2026-11-25),
   DuckDB on the raw files.
 - Spark side: 254,579 enwiki edits on 2026-11-25 [07_ask_it_twice_spark].
-- MQL and DuckDB sides and the comparison: [TBD: eda/output/ask_it_twice_2026-11-25.md].
+- Result [eda/output/ask_it_twice_2026-11-25.md]: DuckDB 254,579, MQL 254,579, Spark 254,579; 24 hours compared, 0 hours disagree.
 
 ## 8. AI step (0:45)
 
