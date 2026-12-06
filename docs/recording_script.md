@@ -56,6 +56,7 @@ Demos: slide 11 (Databricks job), slide 14 (live board and Atlas Search), slide 
 Hi everyone, I'm Mohammed Afnan Waseem, and this is my final project, WikiWatch.
 Here's the idea in one line: Wikipedia gets vandalized every hour, and WikiWatch tells the volunteers who clean it up
 where to look first. Let me show you why that matters, how I built it, and whether it actually works.
+
 ## Slide 2: The problem (0:45)
 
 **Show:** slide 2. Point at the board card on the right when you get to the example pages.
@@ -69,6 +70,7 @@ was 68 minutes.
 The volunteers can't watch millions of pages. They need someone to say: look here first. That's what WikiWatch does.
 On the right are real pages from my board, like the Albert Einstein article on Kurdish Wikipedia, which was reverted
 20 times in one hour. That's a page under attack.
+
 ## Slide 3: The answer in one slide (0:35)
 
 **Show:** slide 3 (four answer cards). Point at each card as you mention it.
@@ -102,6 +104,7 @@ The second carries something really useful, shown on the right: when an edit und
 revert and records exactly which edits were undone. That tag is my ground truth. It tells me which edits were bad, in
 every language.
 And because this data never stops coming, I built the pipeline around streaming, with Spark.
+
 ## Slide 5: What made it hard (0:35)
 
 **Show:** slide 5 (three challenge cards). Move from card to card as you go.
@@ -114,6 +117,7 @@ Second, when you reconnect, you can get the same event twice. So the pipeline re
 dataset it found exactly one, which tells me the reconnecting works.
 Third, I built all of this on free accounts. So everything had to fit: the full history stays in Databricks, and only
 the small slice the board needs goes to MongoDB, which gives me just 512 megabytes.
+
 ## Slide 6: EDA, shape and distributions (0:35)
 
 **Show:** slide 6. Stat cards first, then the left chart (events per second by hour), then the right chart
@@ -126,6 +130,7 @@ A few things jumped out. It never stops: as you see on the left, there wasn't a 
 it is bots, 43.3 percent of everything.
 On the right are edit sizes. Most edits are small, but a few remove huge amounts, up to about 2 megabytes at once. I
 assumed those were vandals. They weren't. They were bots archiving old pages and people cleaning up their own pages.
+
 ## Slide 7: What EDA changed (0:40)
 
 **Show:** slide 7 (six cards). For each one, read the finding, then point at the orange decision under it.
@@ -156,6 +161,7 @@ A page that's suddenly much busier than normal, with people undoing each other, 
 The top pages go to MongoDB Atlas, and a small website shows them as the board.
 I used each tool for what it's good at: Databricks and Spark for crunching the full history, MongoDB for serving the
 board quickly with search built in, and DuckDB for double-checking the results.
+
 ## Slide 9: Data model (0:30)
 
 **Show:** slide 9 (layer table). Go row by row, and end on the attack score formula at the bottom.
@@ -166,6 +172,7 @@ I collected. The clean layer has no duplicates, and every revert is linked to th
 with the attack score shown at the bottom, where reverts count the most.
 One choice I want to point out: the answers, meaning which edits really got reverted, never go to MongoDB. So neither
 the board nor the AI can cheat.
+
 ## Slide 10: Queries and performance (0:35)
 
 **Show:** slide 10. Left card while you talk about the queries, right cards while you talk about performance.
@@ -175,6 +182,7 @@ The analysis itself is a set of SQL queries, all in the repo. They join the two 
 revert to the edits it undid, rank the pages each hour, and test the board against random pages.
 I also had to make it efficient enough for a free account. The data is split by date, so each run only touches recent
 days, and only new files get read. The first full run, over everything, took 17 minutes.
+
 ## Slide 11: It runs, and it is right (0:45)
 
 **Show:** slide 11 for a moment, then the demo, then back to slide 11 for the "ask it twice" cards.
@@ -210,6 +218,7 @@ So, what did I find? First, why those revert tags mattered so much.
 The usual method, reading the comment, finds only 31.1 percent of reverts. Look at the chart: it does reasonably on
 English, but on French it finds 1.4 percent, and on Russian almost nothing. Without the tags, this project would only
 work in English.
+
 ## Slide 13: Who gets reverted (0:30)
 
 **Show:** slide 13. The chart first (top bar against bottom bar), then the three cards.
@@ -219,6 +228,7 @@ Second, who gets reverted. Edits from temporary accounts get reverted about 1 in
 editors, fewer than 1 in 100. That's 28.5 times less.
 The good news is that risky edits get caught faster. The bad news, on the right: just over half of all reverted edits
 stay live for more than an hour. That's the gap WikiWatch is trying to close.
+
 ## Slide 14: Does the board help? (1:10)
 
 **Show:** start on slide 14, switch to the live board for the demo, then come back to slide 14 for the numbers.
@@ -277,6 +287,7 @@ Claude flagged 12 edits as vandalism, and all 12 had really been reverted. It do
 but when it says vandalism, it's right. Simple rules, like flagging every temporary account, are right less than 40
 percent of the time.
 It's a small sample, so I'd call it promising, not proven. But it makes a great second opinion.
+
 ## Slide 16: Conclusions (0:40)
 
 **Show:** slide 16 (three columns). What works, then Limits, then Next. End on the links line.
