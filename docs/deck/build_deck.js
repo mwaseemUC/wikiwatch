@@ -160,8 +160,8 @@ const chartBase = (extra) => Object.assign({
 
 // 4. Data -------------------------------------------------------------------------------------------
 {
-  pres.addSection({ title: "System" });
-  const s = content("System", "03 / THE DATA",
+  pres.addSection({ title: "Data and EDA" });
+  const s = content("Data and EDA", "03 / THE DATA",
     "Two public Wikimedia feeds over four weeks: 85.9 million edit events");
   const cards = [
     ["85,863,830", "recentchange events, every edit on every wiki, Nov 8 to Dec 6"],
@@ -195,9 +195,72 @@ const chartBase = (extra) => Object.assign({
     { x: 0.6, y: 6.7, w: 6.7, h: 0.3, fontSize: 11, color: C.text2, margin: 0, isTextBox: true });
 }
 
-// 5. Architecture -------------------------------------------------------------------------------------
+
+// 5. Challenges ---------------------------------------------------------------------------------------
 {
-  const s = content("System", "04 / ARCHITECTURE",
+  const s = content("Data and EDA", "04 / WHAT MADE IT HARD",
+    "A stream that forgets after 7 days, delivers twice, and runs on free tiers");
+  const ch = [
+    ["7-day memory", "The feed keeps about 7 days. The collector started early and always resumes from a saved position (Last-Event-ID).",
+      "It merges two data-center topics; a quiet one once stopped the run early. Now each topic is tracked and continuity is checked on every resume."],
+    ["Repeats and gaps", "A resumed stream can deliver an event twice, and the server closes the connection about every 15 minutes.",
+      "Silver dedupes with an insert-only MERGE on event_id (1 duplicate found). Bronze row counts equal the collector's totals."],
+    ["Free tiers", "Databricks Free Edition: serverless only, limited internet, a daily quota. Atlas M0: 512 MB.",
+      "Tested first that Databricks reaches the stream; 12 h schedule. Full history stays in Delta, only the hot slice goes to Atlas."],
+  ];
+  ch.forEach(([h, prob, fix], i) => {
+    const x = 0.6 + i * 4.1;
+    card(s, x, 2.0, 3.85, 3.75, "challenge " + (i + 1));
+    s.addText(String(i + 1).padStart(2, "0") + "  " + h, { x: x + 0.25, y: 2.15, w: 3.4, h: 0.45, fontSize: 18, bold: true,
+      color: C.accent1, margin: 0, isTextBox: true });
+    para(s, [B("Problem: "), T(prob, { breakLine: true }), B("Handled: "), T(fix)], x + 0.25, 2.7, 3.4, 3.0, 14);
+  });
+  s.addText("Big data by volume and velocity: about 36 events/s nonstop, 85.9 M events in 4 weeks. Hence Spark on Delta",
+    { x: 0.6, y: 6.05, w: 12.1, h: 0.4, fontFace: MONO, fontSize: 11, color: C.text2, margin: 0, isTextBox: true });
+}
+
+// 6. EDA shape -----------------------------------------------------------------------------------------
+{
+  const s = content("Data and EDA", "05 / EDA: SHAPE AND DISTRIBUTIONS",
+    "A feed that never stops, dominated by bots, with a heavy tail of edit sizes");
+  const st = [["64.4 M", "events, Nov 8 to 29 (DuckDB)"], ["853", "wikis; 26.8 M pages; 621,406 users"],
+    ["0", "empty hours; 30.76 to 41.95 events/s by hour"], ["43.3%", "of events are bots; 50.4% are edits"]];
+  st.forEach(([b, l], i) => {
+    const x = 0.6 + i * 3.06;
+    card(s, x, 1.85, 2.9, 1.3, "eda stat " + (i + 1));
+    s.addText(b, { x: x + 0.2, y: 1.9, w: 2.6, h: 0.6, fontSize: 26, bold: true, color: C.accent1, margin: 0, isTextBox: true, valign: "bottom" });
+    s.addText(l, { x: x + 0.2, y: 2.55, w: 2.6, h: 0.5, fontSize: 12, color: C.text2, margin: 0, isTextBox: true, valign: "top" });
+  });
+  s.addImage({ path: "EDA02_events_per_sec_by_hour.png", x: 0.6, y: 3.35, w: 5.95, h: 2.975, altText: "Events per second by hour of day" });
+  s.addImage({ path: "EDA08_byte_delta_hist.png", x: 6.75, y: 3.35, w: 5.95, h: 2.975, altText: "Histogram of edit size, log scale" });
+  s.addText("Largest edits remove about 2.09 MB: archiving bots and self-cleanups, not vandals. 1,097,775 edits change 0 bytes. Source: eda/output/eda_summary.md",
+    { x: 0.6, y: 6.45, w: 12.1, h: 0.4, fontSize: 11, color: C.text2, margin: 0, isTextBox: true });
+}
+
+// 7. What EDA changed ----------------------------------------------------------------------------------
+{
+  const s = content("Data and EDA", "06 / WHAT EDA CHANGED",
+    "Six things the data showed, and the design choice each one forced");
+  const f = [
+    ["page_id is null on 100% of recentchange rows", "Pages keyed on (wiki, title)"],
+    ["0 IP edits; temporary accounts are 4.2% of human edits", "\"Anonymous\" means temporary account"],
+    ["Only 24.4% of regex reverts name the revision; regex reads only English", "Revert tags from page_change"],
+    ["13.0% of reverts are self-reverts", "Score excludes self-reverts"],
+    ["Commons 35.5% + Wikidata 15.3% of events; bots 43.3%", "Board covers Wikipedias, ignores bots"],
+    ["Biggest deletions are bot archiving (about 2 MB)", "Bytes removed enter the score as log10"],
+  ];
+  f.forEach(([saw, did], i) => {
+    const x = 0.6 + (i % 2) * 6.15, y = 1.95 + Math.floor(i / 2) * 1.55;
+    card(s, x, y, 5.95, 1.4, "eda finding " + (i + 1));
+    s.addText(saw, { x: x + 0.25, y: y + 0.12, w: 5.45, h: 0.6, fontSize: 13, color: C.text1, margin: 0, isTextBox: true, valign: "top" });
+    s.addText("-> " + did, { x: x + 0.25, y: y + 0.8, w: 5.45, h: 0.45, fontSize: 15, bold: true, color: C.accent1, margin: 0, isTextBox: true });
+  });
+}
+
+// 8. Architecture -------------------------------------------------------------------------------------
+{
+  pres.addSection({ title: "System" });
+  const s = content("System", "07 / ARCHITECTURE",
     "One scheduled Databricks job carries every edit from the feed to the board");
   const steps = [
     ["EventStreams", "2 SSE feeds", "src"],
@@ -252,7 +315,7 @@ const chartBase = (extra) => Object.assign({
 
 // 6. Data model -------------------------------------------------------------------------------------
 {
-  const s = content("System", "05 / DATA MODEL",
+  const s = content("System", "08 / DATA MODEL",
     "Four layers, each with one job and one check that passed");
   const hd = (t) => ({ text: t, options: { bold: true, color: HEX.lt1, fill: { color: HEX.dk1 }, fontSize: 12 } });
   const c = (t, o = {}) => ({ text: t, options: Object.assign({ fontSize: 12, color: HEX.dk1 }, o) });
@@ -276,9 +339,42 @@ const chartBase = (extra) => Object.assign({
     { x: 0.6, y: 6.35, w: 12.1, h: 0.55, fontFace: MONO, fontSize: 10.5, color: C.text2, margin: 0, isTextBox: true });
 }
 
-// 7. Runs in the cloud + ask it twice -----------------------------------------------------------------
+
+// 10. Queries and performance -------------------------------------------------------------------------
 {
-  const s = content("System", "06 / IT RUNS, AND IT IS RIGHT",
+  const s = content("System", "09 / QUERIES AND PERFORMANCE",
+    "Spark SQL and MQL queries, built to touch only the data each run needs");
+  card(s, 0.6, 1.95, 6.0, 4.8, "queries card");
+  s.addText("What the queries do (queries/)", { x: 0.85, y: 2.1, w: 5.5, h: 0.4, fontSize: 16, bold: true, color: C.text1, margin: 0, isTextBox: true });
+  const q = [
+    ["Join two feeds", "recentchange x page_change on (wiki, rev_id) for revert tags"],
+    ["Range links", "each revert linked to every revision in its undone range"],
+    ["Window functions", "top pages per hour, trailing 168 h baselines, edit wars"],
+    ["Backtest", "board top 20 vs 20 random pages per hour, 683 hours"],
+    ["MQL + Atlas Search", "aggregation pipelines and $search on titles and comments"],
+    ["Ask it twice", "same metric in Spark SQL, MQL and DuckDB"],
+  ];
+  q.forEach(([h, d], i) => {
+    const y = 2.6 + i * 0.66;
+    s.addText([B(h + ": "), T(d)], { x: 0.85, y, w: 5.5, h: 0.6, fontSize: 13, color: C.text1, margin: 0, isTextBox: true, valign: "top" });
+  });
+  const p = [
+    ["Partitioned by date", "MERGE dedupe and the gold rebuild (replaceWhere, last 3 days) touch only recent partitions"],
+    ["Equi-join, not range join", "revert links join on (wiki, title) then filter the revision range"],
+    ["Incremental reads", "Auto Loader checkpoints + availableNow: each run reads only new files"],
+    ["17 min 27 s", "first full run of all 6 tasks on serverless"],
+  ];
+  p.forEach(([h, d], i) => {
+    const y = 1.95 + i * 1.22;
+    card(s, 6.9, y, 5.8, 1.1, "perf card " + (i + 1));
+    s.addText(h, { x: 7.15, y: y + 0.1, w: 5.3, h: 0.38, fontSize: 15, bold: true, color: C.accent1, margin: 0, isTextBox: true });
+    s.addText(d, { x: 7.15, y: y + 0.5, w: 5.3, h: 0.55, fontSize: 12, color: C.text1, margin: 0, isTextBox: true, valign: "top" });
+  });
+}
+
+// 11. Runs in the cloud + ask it twice -----------------------------------------------------------------
+{
+  const s = content("System", "10 / IT RUNS, AND IT IS RIGHT",
     "It runs in the cloud every 12 hours, and three engines agree to the edit");
   card(s, 0.6, 2.0, 5.9, 3.95, "job card");
   s.addText("Scheduled Databricks job", { x: 0.9, y: 2.15, w: 5.4, h: 0.4, fontSize: 16, bold: true, color: C.text1,
@@ -308,7 +404,7 @@ const chartBase = (extra) => Object.assign({
 // 8. Tags vs regex -------------------------------------------------------------------------------------
 {
   pres.addSection({ title: "Findings" });
-  const s = content("Findings", "07 / WHY REVERT TAGS",
+  const s = content("Findings", "11 / WHY REVERT TAGS",
     "An English comment regex misses 68.9% of reverts and nearly all outside English");
   const wikis = ["enwiki", "jawiki", "eswiki", "zhwiki", "dewiki", "itwiki", "trwiki", "frwiki", "plwiki", "ruwiki", "arwiki", "fawiki", "cywiki"];
   const vals = [65.2, 59.0, 41.8, 16.7, 4.0, 2.3, 1.5, 1.4, 0.6, 0.4, 0.3, 0.3, 0.0];
@@ -332,7 +428,7 @@ const chartBase = (extra) => Object.assign({
 
 // 9. Who gets reverted ---------------------------------------------------------------------------------
 {
-  const s = content("Findings", "08 / WHO GETS REVERTED, AND HOW FAST",
+  const s = content("Findings", "12 / WHO GETS REVERTED, AND HOW FAST",
     "Temporary-account edits are reverted 28.5x as often as those of editors with 1,000+ edits");
   s.addChart(pres.charts.BAR, [{ name: "reverted %", labels: ["Temporary account", "Registered, < 10 edits",
     "Registered, 10-99", "Registered, 100-999", "Registered, 1,000+"], values: [21.647, 16.446, 6.844, 2.537, 0.76] }],
@@ -355,35 +451,9 @@ const chartBase = (extra) => Object.assign({
   });
 }
 
-// 10. Edit wars -----------------------------------------------------------------------------------------
-{
-  const s = content("Findings", "09 / WHERE THE FIGHTS ARE",
-    "Edit wars return to the same pages, including Wikipedia's own vandalism reports");
-  const pages = ["WP: Administrator intervention against vandalism", "WP: Edit filter false positives", "WP: Sandbox",
-    "WP: Usernames for administrator attention", "Garbage", "Spinning top", "Hammer"];
-  const reverts = [364, 266, 250, 186, 157, 118, 101];
-  const days = [6, 7, 6, 5, 5, 6, 4];
-  s.addChart(pres.charts.BAR, [{ name: "reverts", labels: pages.map((p, i) => `${p} (${days[i]} days)`), values: reverts }],
-    chartBase({
-      x: 0.6, y: 1.95, w: 7.6, h: 4.75, barDir: "bar", catAxisOrientation: "maxMin", chartColors: [HEX.dk1],
-      valAxisHidden: true, valGridLine: { style: "none" }, valAxisMaxVal: 430, valAxisMinVal: 0, barGapWidthPct: 40,
-      catAxisLabelFontSize: 10, showTitle: true, title: "Repeat edit-war pages on enwiki: reverts over 4 weeks (02_edit_wars.sql)",
-    }));
-  const st = [
-    ["3,456", "edit-war page-hours (3+ reverts by 2+ users) among 39,244,810 scored"],
-    ["2,220", "of them on enwiki, spread over 1,883 pages"],
-    ["33 in 5 min", "self-reverts by one user on one page: the 5-minute stream sees it, the score ignores it"],
-  ];
-  st.forEach(([b, l], i) => {
-    const y = 1.95 + i * 1.65;
-    card(s, 8.5, y, 4.2, 1.5, "war stat " + (i + 1));
-    stat(s, 8.75, y + 0.05, 3.75, b, l, { size: 28, lh: 0.65 });
-  });
-}
-
 // 11. Board value ----------------------------------------------------------------------------------------
 {
-  const s = content("Findings", "10 / DOES THE BOARD HELP?",
+  const s = content("Findings", "13 / DOES THE BOARD HELP?",
     "Backtested over 683 hours, the board's top 20 hold a still-live bad edit 13.1x as often");
   s.addChart(pres.charts.BAR, [{ name: "share", labels: ["Board top 20", "20 random pages"], values: [11.8, 0.9] }],
     chartBase({
@@ -409,7 +479,7 @@ const chartBase = (extra) => Object.assign({
 // 12. AI step -----------------------------------------------------------------------------------------
 {
   pres.addSection({ title: "AI step and close" });
-  const s = content("AI step and close", "11 / AI STEP: CLAUDE VS REAL REVERTS",
+  const s = content("AI step and close", "14 / AI STEP: CLAUDE VS REAL REVERTS",
     "Reading only the diff, Claude called 12 edits vandalism, and all 12 were really reverted");
   para(s, [
     B("How: "), T("Claude Code reads Atlas through the MongoDB MCP server as a read-only user, samples 100 non-bot edits from flagged pages (27 wikis), and reads each edit's own diff.", { breakLine: true }),
@@ -436,7 +506,7 @@ const chartBase = (extra) => Object.assign({
 
 // 13. Conclusions -----------------------------------------------------------------------------------------
 {
-  const s = content("AI step and close", "12 / CONCLUSIONS",
+  const s = content("AI step and close", "15 / CONCLUSIONS",
     "A cloud pipeline that points patrollers at live vandalism before it is reverted");
   const cols = [
     ["What works", [
