@@ -4,7 +4,7 @@ const fs = require("fs");
 const { applyTheme } = require(process.env.PPTX_SKILL + "/scripts/apply_theme.js");
 
 const OUT = process.argv[2];
-const NOTES = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+// No speaker notes: the full talk track is in docs/recording_script.md
 
 const THEME = {
   name: "WikiWatch",
@@ -46,12 +46,12 @@ pres.defineSlideMaster({
   slideNumber: { x: 12.2, y: 7.05, w: 0.5, h: 0.3, fontSize: 10, color: HEX.dk2, fontFace: MONO, align: "right" },
 });
 
-let n = 0;
+let n = 0; // slide counter
 function content(section, kicker, title) {
   const s = pres.addSlide({ masterName: "WW_CONTENT", sectionTitle: section });
+  n++;
   s.addText(kicker, { placeholder: "kicker" });
   s.addText(title, { placeholder: "title" });
-  s.addNotes(NOTES[n++]);
   return s;
 }
 function card(s, x, y, w, h, name, fill) {
@@ -82,7 +82,7 @@ const chartBase = (extra) => Object.assign({
 {
   pres.addSection({ title: "Opening" });
   const s = pres.addSlide({ masterName: "WW_TITLE", sectionTitle: "Opening" });
-  s.addNotes(NOTES[n++]);
+  n++;
   s.addText("ADSP 32030  |  FINAL PROJECT  |  DECEMBER 2026", { x: 0.6, y: 0.5, w: 10, h: 0.35, fontFace: MONO,
     fontSize: 12, bold: true, color: C.accent1, margin: 0, isTextBox: true });
   s.addText("WikiWatch", { x: 0.6, y: 1.0, w: 10, h: 1.3, fontSize: 72, bold: true, color: C.text1, margin: 0,
