@@ -538,6 +538,35 @@ const chartBase = (extra) => Object.assign({
     { x: 0.6, y: 6.15, w: 12.1, h: 0.35, fontFace: MONO, fontSize: 12, color: C.text2, margin: 0, isTextBox: true });
 }
 
+// 17. Live demo -----------------------------------------------------------------------------------------
+{
+  const s = content("AI step and close", "16 / LIVE DEMO",
+    "The whole project in one walkthrough, from the stream to Claude");
+  const steps = [
+    ["1", "Pipeline", "Databricks job wikiwatch-pipeline", "Runs every 12 h on its own: collect, bronze, silver, gold, export, load_atlas"],
+    ["2", "Board and search", "Vercel board reading MongoDB Atlas", "Top pages with score and reasons, the edits behind each one, and Atlas Search over titles and comments"],
+    ["3", "AI step", "Claude Code + MongoDB MCP server", "Read-only user: Claude queries the flagged pages and explains why they were flagged"],
+  ];
+  steps.forEach(([num, h, tool, body], i) => {
+    const x = 0.6 + i * 4.15;
+    card(s, x, 2.1, 3.75, 3.0, "demo step " + num);
+    s.addShape(pres.shapes.OVAL, { x: x + 0.25, y: 2.35, w: 0.6, h: 0.6, fill: { color: C.accent1 }, line: { color: HEX.accent1 },
+      objectName: "step number " + num });
+    s.addText(num, { x: x + 0.25, y: 2.35, w: 0.6, h: 0.6, fontSize: 20, bold: true, color: C.background1, align: "center",
+      valign: "middle", margin: 0, isTextBox: true });
+    s.addText(h, { x: x + 1.0, y: 2.35, w: 2.55, h: 0.6, fontSize: 20, bold: true, color: C.text1, valign: "middle",
+      margin: 0, isTextBox: true });
+    s.addText(tool, { x: x + 0.25, y: 3.15, w: 3.25, h: 0.6, fontFace: MONO, fontSize: 12, bold: true, color: C.accent4,
+      margin: 0, isTextBox: true, valign: "top" });
+    s.addText(body, { x: x + 0.25, y: 3.85, w: 3.25, h: 1.7, fontSize: 14, color: C.text1, margin: 0, isTextBox: true,
+      valign: "top" });
+    if (i < steps.length - 1) s.addText("→", { x: x + 3.75, y: 3.55, w: 0.4, h: 0.6, fontSize: 24, bold: true,
+      color: C.accent1, align: "center", valign: "middle", margin: 0, isTextBox: true });
+  });
+  s.addText("Live board: wikiwatch-dashboard.vercel.app  |  Code, SQL, skills: github.com/mwaseemUC/wikiwatch",
+    { x: 0.6, y: 6.15, w: 12.1, h: 0.35, fontFace: MONO, fontSize: 12, color: C.text2, margin: 0, isTextBox: true });
+}
+
 (async () => {
   await pres.writeFile({ fileName: OUT });
   await applyTheme(OUT, THEME);

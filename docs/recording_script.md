@@ -15,7 +15,8 @@ Every number below matches the deck and comes from `eda/output/eda_summary.md`, 
 - **Do** is an action during the slide. **Say** is what you read out.
 - Speak like you're presenting to the class: about 150 words a minute, natural pauses between slides.
 - You don't have to read word for word. Keep the numbers exact; the wording around them can be your own.
-- Total target: about 9 minutes at 150 words a minute, including about 1.5 minutes of live demos; about 10 at a relaxed pace.
+- Total target: about 9 minutes at 150 words a minute, including about 1.5 minutes of live demo; about 10 at a relaxed pace.
+- Slides 1 to 16 run straight through with no switching. All the demos happen together at the end, on slide 17.
 
 ## Before you press record
 
@@ -27,8 +28,8 @@ Every number below matches the deck and comes from `eda/output/eda_summary.md`, 
    - Tab 3: https://wikiwatch-dashboard.vercel.app/ loaded and showing the board.
    - Window 4: VS Code with this project open and the Claude Code panel ready. Check the `mongodb` MCP server
      shows as connected (run `/mcp` in Claude Code if unsure).
-3. **Warm up the demos once** before recording: load the board, type "vandalism" in its search box, and run the
-   Claude prompt from slide 15 once, so nothing is cold.
+3. **Warm up the demo once** before recording: load the board, type "vandalism" in its search box, and run the
+   Claude prompt from the demo once, so nothing is cold.
 4. **Recorder:** Zoom (share screen, record to computer) or the Windows Snipping Tool screen recorder. Record the
    whole screen with microphone on. Export as MP4.
 5. Silence notifications (Windows Focus / Do not disturb).
@@ -38,12 +39,13 @@ Every number below matches the deck and comes from `eda/output/eda_summary.md`, 
 | Part | Slides | What the audience should take away | Time |
 |---|---|---|---|
 | The problem | 1 to 3 | Vandalism stays live; patrollers need to know where to look. Here's the result up front | 1:15 |
-| The data and what it taught me | 4 to 7 | A live firehose of edits, hard to collect, full of surprises that shaped the design | 1:55 |
-| What I built | 8 to 11 | One cloud pipeline, a clean data model, efficient queries, and proof it runs and is right | 1:50 |
-| Does it work | 12 to 14 | Revert tags matter, risky edits stay live, and the board finds them 13x better than chance | 2:00 |
-| AI and what it means | 15 to 16 | Claude is a precise second check; limits and next steps | 1:50 |
+| The data and what it taught me | 4 to 7 | A live firehose of edits, hard to collect, full of surprises that shaped the design | 1:30 |
+| What I built | 8 to 11 | One cloud pipeline, a clean data model, efficient queries, and proof it runs and is right | 1:30 |
+| Does it work | 12 to 14 | Revert tags matter, risky edits stay live, and the board finds them 13x better than chance | 1:20 |
+| AI and what it means | 15 to 16 | Claude is a precise second check; limits and next steps | 1:05 |
+| Live demo | 17 | The whole project running, end to end, in one go | 1:45 |
 
-Demos: slide 11 (Databricks job), slide 14 (live board and Atlas Search), slide 15 (Claude Code with the MongoDB MCP server).
+Demo: one walkthrough at the end (slide 17): Databricks job, then the live board and Atlas Search, then Claude Code with the MongoDB MCP server.
 
 ---
 
@@ -103,27 +105,22 @@ and resumes from exactly there. Reconnecting can repeat events, so the pipeline 
 dataset it found exactly one. And everything runs on free accounts, so the full history lives in Databricks and only
 the board's small slice goes to MongoDB, which has 512 megabytes.
 
-## Slide 6: EDA, shape and distributions (0:25)
+## Slide 6: EDA, shape and distributions (0:15)
 
-**Show:** slide 6. The four number cards, then the left chart (events per second by hour), then the right chart (edit sizes, log scale), pointing at the far right tail.
-
-**Say:**
-I explored the first three weeks: 64.4 million events across 853 wikis. The stream never stops, with no empty
-hours and 31 to 42 events a second around the clock, and bots are 43.3 percent of it.
-The surprise was edit sizes. The biggest deletions, around 2 megabytes, weren't vandals. They were mostly bots
-archiving old pages.
-
-## Slide 7: What EDA changed (0:40)
-
-**Show:** slide 7 (six cards, two columns). Go top left, top right, then down. Read the finding, then point at the orange decision under it.
+**Show:** slide 6. The four number cards, then the two charts.
 
 **Say:**
-Those findings shaped the design. Pages have no id in the stream, so I key them by wiki and title.
-There were zero IP edits, because anonymous editors now get temporary accounts, so that's what I track.
-Only about a quarter of reverts can be found from the comment, so I use the revert feed instead.
-13 percent of reverts are people undoing themselves, so the score ignores them.
-Bots, Commons and Wikidata dominate the traffic, so the board shows Wikipedias without bots.
-And deletions count on a log scale, so one giant edit can't top the board.
+Exploring the first three weeks, 64.4 million events across 853 wikis, showed a stream that never stops, with bots
+making up 43.3 percent of it. And the biggest deletions weren't vandals; they were mostly bots archiving old pages.
+
+## Slide 7: What EDA changed (0:25)
+
+**Show:** slide 7 (six cards). Point at each finding as you mention it.
+
+**Say:**
+That changed the design. There were zero IP edits, because anonymous editors now get temporary accounts, so that's
+what I track. Only about a quarter of reverts show up in the comment, so I use the revert feed. Self-reverts, 13
+percent, are ignored. And the board shows Wikipedias, without bots.
 
 ---
 
@@ -151,32 +148,20 @@ cheat.
 
 ## Slide 10: Queries and performance (0:25)
 
-**Show:** slide 10. Left card while you talk about what the queries do, then the four cards on the right, top to bottom.
+**Show:** slide 10. The queries card, then the four performance cards.
 
 **Say:**
 The analysis is a set of SQL queries in the repo: joining the two feeds, linking each revert to what it undid,
 ranking pages, and testing the board. To fit the free tier, data is split by date, only new files are read, and the
 joins stay cheap. A full run over all the data took 17 minutes 27 seconds.
 
-## Slide 11: It runs, and it is right (0:40)
+## Slide 11: It runs, and it is right (0:20)
 
-**Show:** slide 11 for a moment, then the demo, then back to slide 11 for the "ask it twice" cards.
+**Show:** slide 11. The run facts, then the three 254,579 cards.
 
-**Do (demo 1, about 20 seconds):**
-1. Switch to the Databricks tab (Jobs & Pipelines > `wikiwatch-pipeline` > Runs).
-2. Point at the list of successful runs, 12 hours apart.
-3. Click the latest run to show the six green tasks: collect, bronze, silver, gold, export, load_atlas.
-4. Switch back to the deck.
-
-**Say (on the slide, before switching):**
-And it runs on its own.
-
-**Say (during the demo):**
-Here's the job in Databricks: every 12 hours, the same six steps, with my laptop closed.
-
-**Say (back on the slide):**
-To check the numbers are right, I counted English Wikipedia's edits on November 25 three separate ways, with
-Spark, MongoDB and DuckDB. All three got 254,579, and all 24 hours matched.
+**Say:**
+The job runs on its own every 12 hours. To check the numbers are right, I counted English Wikipedia's edits on
+November 25 three separate ways, with Spark, MongoDB and DuckDB. All three got 254,579, and all 24 hours matched.
 
 ---
 
@@ -184,7 +169,7 @@ Spark, MongoDB and DuckDB. All three got 254,579, and all 24 hours matched.
 
 ## Slide 12: Why revert tags (0:25)
 
-**Show:** slide 12. Point at the enwiki bar at the top, then run down the chart to the near-zero bars at the bottom, then the top card on the right (92.0%).
+**Show:** slide 12. The enwiki bar at the top, then down the chart to the near-zero bars, then the 92.0% card.
 
 **Say:**
 So what did I find? First, the revert feed was essential. Reading edit comments finds only 31.1 percent of
@@ -193,31 +178,19 @@ flag one, it's right 92 percent of the time. The problem is what it misses.
 
 ## Slide 13: Who gets reverted (0:25)
 
-**Show:** slide 13. The chart top to bottom, then the three cards on the right, top to bottom.
+**Show:** slide 13. The chart top to bottom, then the three cards.
 
 **Say:**
 Second, edits from temporary accounts are reverted about 1 in 5 times, falling to under 1 in 100 for editors
 with over a thousand edits. They're caught faster, a median of 19 minutes versus 3 hours 41 for registered editors, but
 just over half of all reverted edits stay live more than an hour. That's what WikiWatch is meant to shorten.
 
-## Slide 14: Does the board help? (1:10)
+## Slide 14: Does the board help? (0:30)
 
-**Show:** start on slide 14, switch to the live board for the demo, then come back to slide 14 for the numbers.
+**Show:** slide 14. The chart, then the table.
 
-**Do (demo 2, about 30 seconds):**
-1. Switch to the board tab (https://wikiwatch-dashboard.vercel.app/).
-2. Point at the top rows: page title, attack score and reasons.
-3. Click one page row to expand it and show its embedded edits (editor, comment, bytes).
-4. Type `vandalism` in the search box at the top ("Search edit comments and titles (Atlas Search)") and press Enter.
-   Point at the matching results.
-5. Switch back to slide 14.
-
-**Say (during the demo):**
-Here's the live board. Each row is a page under attack, with its score and reasons. Clicking one shows the
-edits behind it, and the search box uses MongoDB Atlas Search over titles and comments.
-
-**Say (back on the slide):**
-To test it, I compared the board's top 20 pages each hour with 20 random pages from the same hour. The board
+**Say:**
+Third, does the board help? I compared its top 20 pages each hour with 20 random pages from the same hour. The board
 pointed to 3,562 edits that were still live and later reverted, a median of 1 hour 45 minutes before the revert.
 Random pages found 153. The limit: 20 pages an hour only covers about 2.5 percent of them, so it's a starting point,
 not a complete solution.
@@ -226,49 +199,85 @@ not a complete solution.
 
 # Part 5: AI, and what it all means
 
-## Slide 15: AI step (1:20)
+## Slide 15: AI step (0:35)
 
-**Show:** start on slide 15, switch to VS Code for the demo, then come back to slide 15 for the scores.
+**Show:** slide 15. The text, then the predictor table, then the 0.920 card.
 
-**Do (demo 3, about 40 seconds):**
-1. Switch to VS Code, Claude Code panel.
-2. Type this prompt:
-   `Using the mongodb MCP server, what are the five highest-scoring flagged pages in the latest hour, and why?`
-3. Let it run. Point at the MCP tool calls (`find` or `aggregate` on `wikiwatch.flagged_pages`) as they appear, then
-   at the answer. If it asks to approve a tool call, approve it yourself on screen.
-4. Make sure no connection string is visible in the output, then switch back to slide 15.
-
-**Say (on the slide, before switching):**
-Finally, what can AI add?
-
-**Say (during the demo):**
-Here Claude queries the board through the MongoDB MCP server, as a read-only user, and explains why these
-pages were flagged.
-
-**Say (back on the slide):**
-To test its judgment, Claude labeled 100 edits seeing only the change itself, and I checked its labels against
+**Say:**
+Finally, can AI judge an edit? Claude labeled 100 edits seeing only the change itself, and I checked its labels against
 real reverts for the 81 I could score. It called 12 edits vandalism, and all 12 had been reverted. It caught only
 about half of the reverted edits, but when it says vandalism, it's right. Simple rules, like flagging every temporary
 account, are right less than 40 percent of the time. It's a small sample, so promising rather than proven.
 
 ## Slide 16: Conclusions (0:30)
 
-**Show:** slide 16 (three columns). What works, then Limits, then Next. End on the links line.
+**Show:** slide 16 (three columns). What works, then Limits, then Next.
 
 **Say:**
 To wrap up: vandalism stays live because volunteers don't know where to look. WikiWatch points them to the
 right pages, about 13 times better than chance and a median of 1 hour 45 minutes before the revert.
 Its limits: it shows only 20 pages an hour, and a revert isn't always vandalism. Next, I'd run it every few minutes and
-show Claude's opinion on the board. The board is live and the code is on GitHub. Thank you.
+show Claude's opinion on the board. Now let me show you it running.
+
+---
+
+# Part 6: Live demo, the whole project in one go
+
+## Slide 17: Live demo (about 1:45 with the demo)
+
+**Show:** slide 17 for a moment (the three steps), then run the demo straight through, in the same order as the
+slide: Databricks, then the board and search, then Claude Code. Don't return to the deck until the end.
+
+**Say:**
+Here's the whole project end to end: the pipeline that builds the data, the board a patroller would use, and Claude
+reading the same data.
+
+## Demo 1: The pipeline in Databricks (about 20 seconds)
+
+**Do:**
+1. Switch to the Databricks tab (Jobs & Pipelines > `wikiwatch-pipeline` > Runs).
+2. Point at the list of successful runs, 12 hours apart.
+3. Click the latest run to show the six green tasks: collect, bronze, silver, gold, export, load_atlas.
+
+**Say:**
+This is the job in Databricks. It runs every 12 hours with my laptop closed, and every run goes through the same six
+steps, from collecting the stream to loading MongoDB.
+
+## Demo 2: The board and Atlas Search (about 30 seconds)
+
+**Do:**
+1. Switch to the board tab (https://wikiwatch-dashboard.vercel.app/).
+2. Point at the top rows: page title, attack score and reasons.
+3. Click one page row to expand it and show its embedded edits (editor, comment, bytes).
+4. Type `vandalism` in the search box ("Search edit comments and titles (Atlas Search)") and press Enter. Point at the
+   matching results.
+
+**Say:**
+This is the board a patroller would use. Each row is a page under attack, with its score and the reasons it was
+flagged. Clicking one shows the edits behind it, and the search box uses MongoDB Atlas Search over titles and comments.
+
+## Demo 3: Claude Code with the MongoDB MCP server (about 40 seconds)
+
+**Do:**
+1. Switch to VS Code, Claude Code panel.
+2. Type this prompt:
+   `Using the mongodb MCP server, what are the five highest-scoring flagged pages in the latest hour, and why?`
+3. Let it run. Point at the MCP tool calls (`find` or `aggregate` on `wikiwatch.flagged_pages`) as they appear, then
+   at the answer. If it asks to approve a tool call, approve it yourself on screen.
+4. Make sure no connection string is visible in the output.
+
+**Say:**
+And here I'm asking Claude about the board, right from my editor. It reads MongoDB through the MCP server as a
+read-only user, so it can look but can't change anything, and it explains why these pages were flagged.
+The board is live and all the code is on GitHub. Thank you.
 
 ---
 
 ## If a demo fails
 
-- **Databricks page slow or logged out:** skip it and say "the job runs on its own every 12 hours"; the slide already
-  shows the run facts.
-- **Board slow:** refresh once. If it still fails, stay on slide 14; the numbers are on the slide.
-- **MCP not connected or slow:** say "here Claude would query Atlas through the MCP server" and move on to the scores.
+- **Databricks page slow or logged out:** skip it and say "the job runs on its own every 12 hours", then go to the board.
+- **Board slow:** refresh once. If it still fails, say "the board shows the top pages each hour" and move on.
+- **MCP not connected or slow:** say "here Claude would query Atlas through the MCP server", then close with the thank you.
   Do not paste or show the connection string to fix it during the recording.
 
 ## After recording
