@@ -56,7 +56,7 @@ named in the comment; else `rev_old`. page_change only exists from 2026-11-22 (i
 
 - Windows laptop, PowerShell. Use `py` (or `python`) for Python 3.
 - **Project folder is inside OneDrive.** Never write collected data here. Data goes to `C:\wikiwatch-data` (env var `WIKIWATCH_DIR`). This folder holds code, docs, EDA charts and summaries only.
-- Free tiers only, personal accounts, no employer (NBCRNA) tools or credentials.
+- Free tiers only, personal accounts, no employer tools or credentials.
 - Databricks Free Edition: serverless only, daily quota, restricted outbound internet. The collector runs locally, and files are uploaded.
 - Atlas M0: 512 MB. Only the hot, flagged slice goes there, never the full history.
 
