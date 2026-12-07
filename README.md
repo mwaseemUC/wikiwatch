@@ -2,7 +2,8 @@
 
 A live, ranked board of Wikipedia pages under attack right now, so volunteer patrollers know where to look first.
 
-ADSP 32030 Scalable Data Systems and AI Pipelines, Autumn 2026. Mohammed Afnan Waseem.
+ADSP 32030 Scalable Data Systems and AI Pipelines, Autumn 2026. 
+<br>**Mohammed Afnan Waseem, mwaseem**<br>
 
 - **Live board:** https://wikiwatch-dashboard.vercel.app/
 - **Slides:** `WikiWatch Final.pptx`
