@@ -6,7 +6,6 @@ ADSP 32030 Scalable Data Systems and AI Pipelines, Autumn 2026. Mohammed Afnan W
 
 - **Live board:** https://wikiwatch-dashboard.vercel.app/
 - **Slides:** `WikiWatch Final.pptx`
-- **Recording script:** `docs/recording_script.md`
 
 ## The problem
 
@@ -80,7 +79,7 @@ atlas/                             Atlas loaders and the Atlas Search index defi
 dashboard/                         Vercel board: index.html + api/board.js
 ai/                                score_labels.py, labels/ (Claude's labels), output/ (scores)
 .claude/skills/label-edits/        the blind labeling skill; .mcp.json configures the read-only MongoDB MCP server
-docs/                              AGENTS.md (how Claude Code was controlled), recording script
+docs/                              AGENTS.md (how Claude Code was controlled)
 tests/local_spark_check.py         runs the Spark chain locally on sample files
 ```
 
