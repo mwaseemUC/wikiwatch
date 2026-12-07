@@ -1,41 +1,116 @@
 # WikiWatch
 
-Real-time detection of vandalism and edit wars on Wikipedia.
-ADSP 32030 Scalable Data Systems and AI Pipelines, Autumn 2026. Mohammed Afnan Waseem (CNET mwaseem).
+A live, ranked board of Wikipedia pages under attack right now, so volunteer patrollers know where to look first.
 
-Project context, data model and rules for Claude Code are in **CLAUDE.md**.
+ADSP 32030 Scalable Data Systems and AI Pipelines, Autumn 2026. Mohammed Afnan Waseem.
+
+- **Live board:** https://wikiwatch-dashboard.vercel.app/
+- **Slides:** `WikiWatch Final.pdf` (deck built by `docs/deck/build_deck.js`)
+- **Recording script:** `docs/recording_script.md`
+
+## The problem
+
+Anyone can edit Wikipedia at any time, so vandalism goes live instantly and stays there until a volunteer notices and
+reverts it. Meanwhile search engines, assistants and AI pipelines read the damaged page. In the collected data, an edit
+that someone else reverted stayed live for a median of 68 minutes, and 51.2% stayed live for more than an hour.
+Volunteers cannot watch millions of pages. WikiWatch ranks pages every hour by how unusual their activity is (revert
+bursts, temporary-account edits, large unexplained deletions) and shows the top of that list on a board.
+
+## Results
+
+All numbers are computed from the collected data; each has its query in `eda/output/` or `queries/`.
+
+| Question | Answer |
+|---|---|
+| Does the board help? | The board's top 20 pages per hour held still-live, later-reverted edits in 11.8% of cases vs 0.9% for 20 random pages from the same hour (13.1x). It pointed to 3,562 such edits, a median of 1 h 45 min before the revert; random pages found 153 |
+| Limit | 20 pages an hour covers 2.5% of those edits: a place to start, not a complete solution |
+| Why the revert feed matters | Detecting reverts from the edit comment finds 31.1% of them (65.2% on English, 4.0% on German, 1.4% on French), with 92.0% precision. `page_change` revert tags work in every language |
+| Who gets reverted | Temporary accounts about 1 in 5 edits, editors with over 1,000 edits under 1 in 100. Temporary-account edits are reverted faster (median 19 min vs 3 h 41 min) |
+| Is it right? | "Ask it twice": English Wikipedia edits on 2026-11-25 counted with Spark, MQL and DuckDB all give 254,579, and all 24 hours match |
+| AI step | Claude labeled 100 sampled edits blind; 81 could be scored against real reverts. All 12 of its vandalism calls were reverted (precision 1.000, recall 0.500), ROC AUC 0.920. Small sample: promising, not proven |
+
+Scale: 85,863,830 recentchange events and 24,081,217 page_change events (Nov 8 to Dec 6, 2026), 364,213 reverts,
+0 rows lost between collector and bronze, 1 duplicate removed. A full pipeline run takes 17 min 27 s on Databricks
+Free Edition serverless.
+
+## Data sources
+
+- **Wikimedia EventStreams** `recentchange` (every edit on every wiki, about 36 events/s) and `mediawiki.page_change.v1`
+  (the same edits plus `revision.revert`: undo / rollback / manual and the reverted revision range).
+  https://stream.wikimedia.org/v2/stream/ , free, no key. Content is licensed CC BY-SA 4.0.
+- Challenges: the stream keeps only about 7 days (the collector resumes with `Last-Event-ID` and checks continuity per
+  data-center topic); reconnects can repeat events (deduplicated in silver); free tiers only (Databricks Free Edition,
+  MongoDB Atlas M0 at 512 MB, Vercel Hobby).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  ES[Wikimedia EventStreams<br/>recentchange + page_change] --> C[01_collect<br/>collector.py]
+  subgraph DB[Databricks job wikiwatch-pipeline, every 12 h, serverless]
+    C --> V[(Volume landing<br/>gzip JSONL)]
+    V --> BR[02_bronze<br/>Auto Loader]
+    BR --> SI[03_silver<br/>dedupe MERGE, revert links]
+    SI --> GO[04_gold<br/>page-hour windows, attack score,<br/>5-min streaming window]
+    GO --> EX[05_export]
+    EX --> LA[06_load_atlas]
+  end
+  LA --> AT[(MongoDB Atlas M0<br/>flagged_pages + Atlas Search)]
+  AT --> VB[Vercel board<br/>read-only user]
+  AT --> CC[Claude Code<br/>MongoDB MCP server, read-only]
+```
+
+| Store | Why |
+|---|---|
+| Delta on Databricks (bronze, silver, gold) | Full history, joins over tens of millions of rows, trailing 7-day baselines: a Spark job |
+| MongoDB Atlas | The board reads one small, hot slice (flagged pages, last 7 days, TTL 8 days) by key and by text; Atlas Search over titles and edit comments |
+| DuckDB on raw files | Independent third count for "ask it twice" |
+
+The data model (every table, grain and key) is in `CLAUDE.md`, section "Data model". The signal logic lives once in
+`databricks/wikiwatch_lib.py`.
+
+## Repository layout
+
+```
+collector.py, check_collector.py   EventStreams -> rotated gzip JSONL, resume and continuity checks
+eda/                               run_eda.py, queries.sql, output/ (charts, eda_summary.md, query results, ask it twice)
+databricks/                        wikiwatch_lib.py, notebooks 00 to 07, job.json, deploy.ps1
+queries/                           Spark SQL, MQL and DuckDB queries; ask_it_twice.py (see queries/README.md)
+atlas/                             Atlas loaders and the Atlas Search index definition
+dashboard/                         Vercel board: index.html + api/board.js
+ai/                                score_labels.py, labels/ (Claude's labels), output/ (scores)
+.claude/skills/label-edits/        the blind labeling skill; .mcp.json configures the read-only MongoDB MCP server
+docs/                              AGENTS.md (how Claude Code was controlled), deck builder, recording script
+tests/local_spark_check.py         runs the Spark chain locally on sample files
+```
+
+No data is stored in the repo: collected data lives outside it (`C:\wikiwatch-data`) and in the Databricks volume.
+No secrets are stored either: connection strings live in `.env` (gitignored), a Databricks secret and Vercel
+environment variables. `.env.example` lists the variable names.
+
+## How to run it
+
+Short version (details in the sections below):
+
+1. `pip install -r requirements.txt` (Python 3.12).
+2. Collect: `python collector.py --since 7d` and `python collector.py --stream page_change --since 7d`.
+3. Databricks: `databricks/deploy.ps1`, run `00_setup`, upload the landed files, `databricks jobs create --json "@databricks/job.json"`.
+4. Atlas: create an M0 cluster, a read-write and a read-only user, put the URIs in `.env` and the Databricks secret `wikiwatch/atlas_uri`.
+5. Vercel: import the repo with root directory `dashboard` and env var `ATLAS_READ_URI` (read-only).
+6. Analysis: `queries/README.md`; ask it twice: `queries/ask_it_twice.py`; AI step: the `label-edits` skill, then `ai/score_labels.py`.
+
+---
+
+# Detailed setup and working notes
 
 ## How we work
 
 - Claude Code writes the scripts. I run them myself in PowerShell.
 - Code and docs live in this folder (OneDrive). **Collected data lives in `C:\wikiwatch-data`**, never in OneDrive, because it's gigabytes.
 
-## Folder layout (target)
+## Local data layout
 
 ```
-project/                         (this folder, OneDrive)
-  CLAUDE.md                      context for Claude Code
-  README.md                      this file: steps + progress log
-  requirements.txt
-  .gitignore
-  .env                           secrets, gitignored (later: Atlas URI, Databricks token)
-  collector.py                   EventStreams -> gzip JSONL
-  check_collector.py             counts, gaps, disk use
-  eda/
-    run_eda.py                   builds events.parquet + charts + summary
-    queries.sql
-    output/                      charts (PNG) and eda_summary.md
-  databricks/                    wikiwatch_lib.py (all signal logic) + notebooks 00-06 + job.json + deploy.ps1
-  atlas/                         Atlas loaders + search index definition
-  queries/                       Spark SQL, MQL and DuckDB queries (see queries/README.md)
-  ai/                            score_labels.py, labels/ (Claude CSVs), output/ (scores)
-  dashboard/                     Vercel: index.html + api/board.js
-  tests/                         local_spark_check.py
-  docs/AGENTS.md                 how Claude Code and the labeler were controlled
-  .claude/skills/label-edits/    the labeling skill
-  .mcp.json                      MongoDB MCP server (read-only)
-  .github/workflows/pipeline.yml manual fallback collector (main schedule is the Databricks job)
-
 C:\wikiwatch-data\               (outside OneDrive)
   raw\ingest_date=YYYY-MM-DD\ingest_hour=HH\events-<UTC ts>.jsonl.gz
   _inprogress\                   partial files, never uploaded
@@ -215,7 +290,7 @@ Create a repo on github.com (public makes a portfolio piece, and the professor n
 
 ```powershell
 git remote add origin https://github.com/<you>/wikiwatch.git
-git push -u origin master
+git push -u origin main
 ```
 
 No secrets are needed for the main pipeline. `.github/workflows/pipeline.yml` is a manual **fallback** collector,
@@ -275,3 +350,4 @@ user) and deploy.
 | Nov 29 | page_change backfill done (`RUN END reason=caught_up`): 12,383,160 events, 62 files, 2026-11-22T04:57Z to 2026-11-29T03:19Z, 0 malformed. Uploaded to the volume; collector positions for both streams copied to `landing/_state/` (laptop collector retired). First full cloud build, run by hand: `bronze_events` 64,386,426 rows / 324 files and `bronze_page_change` 12,383,160 / 62 (both equal the collector totals); `silver_edits` 64,386,425 distinct events (1 duplicate removed), 11,541,002 with a page_change match, 229,423 reverts; `silver_revert_links` by source: tag manual 101,624 (60,325 self), rev_old 71,925, tag undo 50,840, tag rollback 31,413 (649 self), comment 22,536; `gold_page_window` 29,579,596 page-hours, 103,326 flagged, 2,186 edit wars; busiest wiki-hour enwiki 2026-11-17 00:00 UTC with 50,872 edits (46,045 bot). `05_export`: 61,479 truth rows for flagged-window edits. `06_load_atlas` ran from Databricks: 16,393 flagged page-windows in Atlas; live board on Vercel shows them (top: enwiki "Hua Mei (giant panda)", 24 reverts by 8 users). `edits_day` loaded for enwiki 2026-11-25: 445,117 events. Job `wikiwatch-pipeline` created, schedule every 12 h | Fixed in 05_export: embedded edit array clashed with the `edits` count column. Burst reason now shown only when the real baseline is at least the 1/24 floor (the floor alone produced "168x"). Schedule set to 12 h to stay inside the Free Edition quota |
 | Nov 29 | First scheduled-job run (manual trigger) succeeded in 17 min 27 s, all 6 tasks: cloud collector resumed with continuity OK on every topic (recentchange 801,657 events, page_change 193,139); Atlas reloaded (17,247 docs). `databricks/07_queries.py` ran all 11 Spark SQL statements; results saved in `eda/output/query_results/` and used in `docs/recording_outline.md` | Next: ask it twice (`queries/ask_it_twice.py`), Claude labeling, slides, recording, zip |
 | Dec 6 | Scheduled job ran every 12 h since Nov 29 (latest Atlas load 2026-12-06 12:27 UTC, 19,696 docs). Re-ran `07_queries` on data through 2026-12-06 12:15 UTC; new `queries/09_scale.sql` (layer sizes, revert links by source, busiest wiki-hour, run via the SQL warehouse): bronze_events 85,863,830, bronze_page_change 24,081,217, silver_edits 85,863,829 distinct, 364,213 reverts, gold_page_window 39,244,810 (156,149 flagged, 3,456 edit wars), revert links 468,684. Results in `eda/output/query_results/`; `docs/recording_outline.md` refreshed | Next: ask it twice, Claude labeling, slides, recording, zip |
+| Dec 6 | Ask it twice (`eda/output/ask_it_twice_2026-11-25.md`): Spark, MQL and DuckDB agree on 254,579 enwiki edits and all 24 hours. Claude labeled 100 edits blind; `ai/score_labels.py` scored 81 (precision 1.000, recall 0.500, AUC 0.920). Final deck (17 slides, no speaker notes, built by `docs/deck/build_deck.js`) and recording script; video recorded. README rewritten for submission | Next: push, make the repo public, zip, submit by Dec 11; pause the Databricks schedule after grading |

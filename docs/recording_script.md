@@ -68,7 +68,6 @@ Anyone can edit Wikipedia, so vandalism goes live instantly. It stays there unti
 Wikipedia calls a revert, and meanwhile search engines and AI tools are reading that page.
 In my data, edits that someone else reverted stayed live for a median of 68 minutes.
 Volunteers can't watch millions of pages. They need to know where to look first, and that's what WikiWatch does.
-These are real pages from my board. The Albert Einstein article on Kurdish Wikipedia was reverted 20 times in one hour.
 
 ## Slide 3: The answer in one slide (0:30)
 
@@ -100,9 +99,8 @@ in every language. And because this data never stops, I built the pipeline on st
 **Show:** slide 5 (three challenge cards). Move from card to card as you go.
 
 **Say:**
-Three things made this hard. The stream only keeps about seven days, so the collector remembers where it stopped
-and resumes from exactly there. Reconnecting can repeat events, so the pipeline removes duplicates; across the whole
-dataset it found exactly one. And everything runs on free accounts, so the full history lives in Databricks and only
+Three things made this hard. First, The stream only keeps about seven days, so the collector remembers where it stopped
+and resumes from exactly there. Second, Reconnecting can repeat events, so the pipeline removes duplicates. ThirdAnd everything runs on free accounts, so the full history lives in Databricks and only
 the board's small slice goes to MongoDB, which has 512 megabytes.
 
 ## Slide 6: EDA, shape and distributions (0:15)
