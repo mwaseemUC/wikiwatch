@@ -5,7 +5,7 @@ A live, ranked board of Wikipedia pages under attack right now, so volunteer pat
 ADSP 32030 Scalable Data Systems and AI Pipelines, Autumn 2026. Mohammed Afnan Waseem.
 
 - **Live board:** https://wikiwatch-dashboard.vercel.app/
-- **Slides:** `WikiWatch Final.pptx` (built by `docs/deck/build_deck.js`)
+- **Slides:** `WikiWatch Final.pptx`
 - **Recording script:** `docs/recording_script.md`
 
 ## The problem
@@ -80,7 +80,7 @@ atlas/                             Atlas loaders and the Atlas Search index defi
 dashboard/                         Vercel board: index.html + api/board.js
 ai/                                score_labels.py, labels/ (Claude's labels), output/ (scores)
 .claude/skills/label-edits/        the blind labeling skill; .mcp.json configures the read-only MongoDB MCP server
-docs/                              AGENTS.md (how Claude Code was controlled), deck builder, recording script
+docs/                              AGENTS.md (how Claude Code was controlled), recording script
 tests/local_spark_check.py         runs the Spark chain locally on sample files
 ```
 
@@ -350,4 +350,4 @@ user) and deploy.
 | Nov 29 | page_change backfill done (`RUN END reason=caught_up`): 12,383,160 events, 62 files, 2026-11-22T04:57Z to 2026-11-29T03:19Z, 0 malformed. Uploaded to the volume; collector positions for both streams copied to `landing/_state/` (laptop collector retired). First full cloud build, run by hand: `bronze_events` 64,386,426 rows / 324 files and `bronze_page_change` 12,383,160 / 62 (both equal the collector totals); `silver_edits` 64,386,425 distinct events (1 duplicate removed), 11,541,002 with a page_change match, 229,423 reverts; `silver_revert_links` by source: tag manual 101,624 (60,325 self), rev_old 71,925, tag undo 50,840, tag rollback 31,413 (649 self), comment 22,536; `gold_page_window` 29,579,596 page-hours, 103,326 flagged, 2,186 edit wars; busiest wiki-hour enwiki 2026-11-17 00:00 UTC with 50,872 edits (46,045 bot). `05_export`: 61,479 truth rows for flagged-window edits. `06_load_atlas` ran from Databricks: 16,393 flagged page-windows in Atlas; live board on Vercel shows them (top: enwiki "Hua Mei (giant panda)", 24 reverts by 8 users). `edits_day` loaded for enwiki 2026-11-25: 445,117 events. Job `wikiwatch-pipeline` created, schedule every 12 h | Fixed in 05_export: embedded edit array clashed with the `edits` count column. Burst reason now shown only when the real baseline is at least the 1/24 floor (the floor alone produced "168x"). Schedule set to 12 h to stay inside the Free Edition quota |
 | Nov 29 | First scheduled-job run (manual trigger) succeeded in 17 min 27 s, all 6 tasks: cloud collector resumed with continuity OK on every topic (recentchange 801,657 events, page_change 193,139); Atlas reloaded (17,247 docs). `databricks/07_queries.py` ran all 11 Spark SQL statements; results saved in `eda/output/query_results/` and used in `docs/recording_outline.md` | Next: ask it twice (`queries/ask_it_twice.py`), Claude labeling, slides, recording, zip |
 | Dec 6 | Scheduled job ran every 12 h since Nov 29 (latest Atlas load 2026-12-06 12:27 UTC, 19,696 docs). Re-ran `07_queries` on data through 2026-12-06 12:15 UTC; new `queries/09_scale.sql` (layer sizes, revert links by source, busiest wiki-hour, run via the SQL warehouse): bronze_events 85,863,830, bronze_page_change 24,081,217, silver_edits 85,863,829 distinct, 364,213 reverts, gold_page_window 39,244,810 (156,149 flagged, 3,456 edit wars), revert links 468,684. Results in `eda/output/query_results/`; `docs/recording_outline.md` refreshed | Next: ask it twice, Claude labeling, slides, recording, zip |
-| Dec 6 | Ask it twice (`eda/output/ask_it_twice_2026-11-25.md`): Spark, MQL and DuckDB agree on 254,579 enwiki edits and all 24 hours. Claude labeled 100 edits blind; `ai/score_labels.py` scored 81 (precision 1.000, recall 0.500, AUC 0.920). Final deck (17 slides, no speaker notes, built by `docs/deck/build_deck.js`) and recording script; video recorded. README rewritten for submission | Next: push, make the repo public, zip, submit by Dec 11; pause the Databricks schedule after grading |
+| Dec 6 | Ask it twice (`eda/output/ask_it_twice_2026-11-25.md`): Spark, MQL and DuckDB agree on 254,579 enwiki edits and all 24 hours. Claude labeled 100 edits blind; `ai/score_labels.py` scored 81 (precision 1.000, recall 0.500, AUC 0.920). Final deck (17 slides, no speaker notes) and recording script; video recorded. README rewritten for submission | Next: push, make the repo public, zip, submit by Dec 11; pause the Databricks schedule after grading |
