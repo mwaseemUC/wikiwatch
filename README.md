@@ -5,7 +5,7 @@ A live, ranked board of Wikipedia pages under attack right now, so volunteer pat
 ADSP 32030 Scalable Data Systems and AI Pipelines, Autumn 2026. Mohammed Afnan Waseem.
 
 - **Live board:** https://wikiwatch-dashboard.vercel.app/
-- **Slides:** `WikiWatch Final.pdf` (deck built by `docs/deck/build_deck.js`)
+- **Slides:** `WikiWatch Final.pptx` (built by `docs/deck/build_deck.js`)
 - **Recording script:** `docs/recording_script.md`
 
 ## The problem

@@ -1,7 +1,7 @@
 # WikiWatch: project context for Claude Code
 
 Final project for UChicago ADSP 32030 Scalable Data Systems and AI Pipelines (Autumn 2026).
-Owner: Mohammed Afnan Waseem (CNET mwaseem). Proposal scored 10/10 (see WikiWatch_Proposal_Mohammed_Afnan_Waseem.pdf).
+Owner: Mohammed Afnan Waseem (CNET mwaseem). Proposal scored 10/10.
 
 ## Problem
 
