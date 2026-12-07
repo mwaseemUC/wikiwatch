@@ -105,12 +105,12 @@ Short version (details in the sections below):
 ## How we work
 
 - Claude Code writes the scripts. I run them myself in PowerShell.
-- Code and docs live in this folder (OneDrive). **Collected data lives in `C:\wikiwatch-data`**, never in OneDrive, because it's gigabytes.
+- Code and docs live in the repo folder. **Collected data lives in `C:\wikiwatch-data`** (env var `WIKIWATCH_DIR`), never in the repo, because it is gigabytes.
 
 ## Local data layout
 
 ```
-C:\wikiwatch-data\               (outside OneDrive)
+C:\wikiwatch-data\               (outside the repo)
   raw\ingest_date=YYYY-MM-DD\ingest_hour=HH\events-<UTC ts>.jsonl.gz
   _inprogress\                   partial files, never uploaded
   _last_event_id.txt             resume point
@@ -122,7 +122,7 @@ C:\wikiwatch-data\               (outside OneDrive)
 ## Step 0: setup (once)
 
 ```powershell
-cd "C:\Users\wasee\OneDrive\Desktop\college\Quater5\ScalableAI\project"
+cd wikiwatch   # the cloned repo folder
 conda create -n wikiwatch python=3.12 -y
 conda activate wikiwatch
 pip install -r requirements.txt
@@ -233,7 +233,7 @@ Sign up with a personal email at databricks.com/learn/free-edition, then:
 winget install Databricks.DatabricksCLI
 # open a NEW PowerShell window so the CLI is on PATH; this opens the browser to log in:
 databricks auth login --host https://<your-workspace>.cloud.databricks.com
-cd "C:\Users\wasee\OneDrive\Desktop\college\Quater5\ScalableAI\project"
+cd wikiwatch   # the cloned repo folder
 powershell -ExecutionPolicy Bypass -File databricks\deploy.ps1
 ```
 
